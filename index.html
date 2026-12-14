@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>拼音重温 · 5000字猜读练习</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1f2430; --sub:#6b7280;
+    --brand:#3b6fe0; --brand2:#5a8df0; --ok:#1faa6b; --bad:#e5484d; --warn:#e08a1e;
+    --line:#e6e9f0; --soft:#eef3ff; --shadow:0 6px 24px rgba(30,50,90,.08);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.5;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:720px;margin:0 auto;padding:16px 16px 90px}
+  header{text-align:center;padding:18px 8px 4px}
+  h1{font-size:22px;margin:0 0 6px;letter-spacing:.5px}
+  .subtitle{color:var(--sub);font-size:13px;margin:0}
+  .tabs{display:flex;gap:6px;background:#e9edf6;padding:5px;border-radius:12px;margin:14px 0}
+  .tab{flex:1;text-align:center;padding:9px 4px;border-radius:8px;font-size:14px;cursor:pointer;
+    color:var(--sub);font-weight:600;transition:.18s;user-select:none}
+  .tab.active{background:#fff;color:var(--brand);box-shadow:var(--shadow)}
+  .card{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:18px;margin:12px 0}
+  .hint{font-size:12px;color:var(--sub);text-align:center;margin:2px 0 10px}
+  .shengmu{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+  .sm{padding:6px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;cursor:pointer;
+    background:#fff;color:var(--ink);transition:.15s;font-weight:600}
+  .sm:hover{border-color:var(--brand2)}
+  .sm.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+  .quiz{text-align:center}
+  .zi{font-size:96px;font-weight:700;margin:14px 0 4px;font-family:"KaiTi","STKaiti","PingFang SC",serif}
+  .tip{color:var(--sub);font-size:13px;margin-bottom:12px;min-height:18px}
+  .answer-row{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+  .initial-tag{background:var(--soft);color:var(--brand);padding:8px 12px;border-radius:8px;
+    font-size:16px;font-weight:700;letter-spacing:.5px;min-width:44px}
+  input#py{flex:1;min-width:150px;max-width:220px;padding:10px 12px;border:2px solid var(--line);
+    border-radius:10px;font-size:18px;text-align:center;letter-spacing:1px;outline:none;transition:.15s}
+  input#py:focus{border-color:var(--brand2)}
+  .btn{border:none;border-radius:10px;padding:10px 16px;font-size:15px;font-weight:600;cursor:pointer;transition:.15s}
+  .btn.primary{background:var(--brand);color:#fff}
+  .btn.primary:hover{background:var(--brand2)}
+  .btn.guess{background:var(--warn);color:#fff}
+  .btn.ghost{background:#eef1f7;color:var(--ink)}
+  .feedback{margin-top:14px;font-size:16px;min-height:26px;font-weight:600}
+  .feedback.ok{color:var(--ok)}
+  .feedback.bad{color:var(--bad)}
+  .feedback.guess{color:var(--warn)}
+  .feedback .correct{font-family:"Times New Roman",serif;font-size:20px}
+  .controls{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+  .progress{display:flex;justify-content:space-between;font-size:12px;color:var(--sub);margin-top:10px}
+  .bar{height:6px;background:#e9edf6;border-radius:4px;overflow:hidden;margin-top:6px}
+  .bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2));width:0;transition:.3s}
+  .stat{display:flex;gap:10px;justify-content:center;text-align:center;margin:8px 0}
+  .stat div{flex:1;background:var(--soft);border-radius:10px;padding:10px}
+  .stat b{display:block;font-size:22px;color:var(--brand)}
+  .stat span{font-size:11px;color:var(--sub)}
+  .learn-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px}
+  .learn-item{border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;cursor:pointer;transition:.15s}
+  .learn-item:hover{border-color:var(--brand2);background:var(--soft)}
+  .learn-item .zi-sm{font-size:26px;font-family:"KaiTi","STKaiti",serif}
+  .learn-item .py-sm{font-size:12px;color:var(--brand);font-family:"Times New Roman",serif;min-height:16px}
+  .learn-item.hide-py .py-sm{color:transparent;background:#e9edf6;border-radius:4px}
+  .toolbar{display:flex;gap:8px;justify-content:center;margin-bottom:10px;flex-wrap:wrap}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1f2430;color:#fff;
+    padding:10px 18px;border-radius:20px;font-size:13px;opacity:0;transition:.3s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1}
+  footer{text-align:center;color:#9aa1ad;font-size:11px;margin-top:20px;line-height:1.7}
+  kbd{background:#eef1f7;border-radius:4px;padding:1px 5px;font-size:11px;color:var(--sub)}
+  /* ---- 阶梯教学区 ---- */
+  .lesson{margin-top:14px;text-align:left;border:1px solid var(--line);border-radius:12px;background:#fafbfe;padding:12px 14px}
+  .lesson .l-head{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);margin-bottom:8px}
+  .lesson .l-head b{color:var(--brand)}
+  .step{display:none;padding:9px 11px;border-radius:9px;background:#fff;border:1px solid var(--line);
+    margin-bottom:7px;font-size:14px;line-height:1.65}
+  .step.show{display:block;animation:pop .22s ease}
+  @keyframes pop{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .step .k{display:inline-block;min-width:52px;font-size:11px;font-weight:700;color:#fff;
+    background:var(--brand);border-radius:5px;padding:1px 6px;margin-right:7px;text-align:center}
+  .step.s1 .k{background:#6b8cc7} .step.s2 .k{background:#3b6fe0}
+  .step.s3 .k{background:#7a5cd0} .step.s4 .k{background:var(--ok)}
+  .step .big{font-family:"Times New Roman",serif;font-size:19px;font-weight:700;color:var(--ink)}
+  .step .hl{color:var(--brand);font-weight:700}
+  .step .em{color:var(--bad);font-weight:700}
+  .rule{margin-top:4px;font-size:12px;color:var(--sub);border-top:1px dashed var(--line);padding-top:6px}
+  .slots{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
+  .slot{font-family:"Times New Roman",serif;font-size:16px;padding:3px 8px;border-radius:6px;
+    border:1px solid var(--line);background:#fff;color:var(--sub)}
+  .slot.on{border-color:var(--brand);color:var(--brand);font-weight:700}
+  .slot.miss{border-style:dashed;border-color:var(--bad);color:var(--bad)}
+  .similar{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .sim{padding:5px 10px;border:1px dashed var(--line);border-radius:8px;background:#fff;
+    cursor:pointer;font-size:13px;font-family:"Times New Roman",serif;transition:.15s}
+  .sim:hover{border-color:var(--brand2);background:var(--soft)}
+  .sim.hit{border-style:solid;border-color:var(--ok);background:#eafaf1;color:var(--ok);font-weight:700}
+  .sim.miss{border-style:solid;border-color:var(--bad);color:var(--bad);text-decoration:line-through}
+  .simpy{font-family:"Times New Roman",serif;}
+  .simword{margin-left:4px;font-size:12px;color:#888;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
+  .simword.bad2{color:#c0392b}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>拼音重温</h1>
+    <p class="subtitle">5000 常用字 · 你会声母就够了，韵母先猜，再对答案</p>
+    <button id="resetBtn" style="margin-top:6px;font-size:12px;color:var(--sub);background:none;border:1px solid var(--line);border-radius:999px;padding:4px 12px">清空进度</button>
+  </header>
+
+  <div class="tabs">
+    <div class="tab active" data-mode="quiz">猜读练习</div>
+    <div class="tab" data-mode="learn">看字查音</div>
+  </div>
+
+  <div class="card">
+    <div class="hint">按<b>声母</b>缩小范围（零声母 = 没有声母，如 a / e / ou 开头）</div>
+    <div class="shengmu" id="shengmuBar"></div>
+  </div>
+
+  <div class="card quiz" id="quizCard">
+    <div class="zi" id="zi">字</div>
+    <div class="tip" id="tip">看着字，先猜它的读音</div>
+    <div class="answer-row">
+      <span class="initial-tag" id="initialTag">b</span>
+      <span style="color:var(--sub)">+</span>
+      <input id="py" placeholder="填韵母，如 ang" autocomplete="off" autocapitalize="off">
+      <button class="btn primary" id="checkBtn">检查</button>
+    </div>
+    <div class="feedback" id="feedback"></div>
+    <div class="lesson" id="lesson" style="display:none">
+      <div class="l-head"><span>不直接报答案，拆开念一遍就通了</span><b id="stepTag">第 1 步 / 共 4 步</b></div>
+      <div class="step s1" id="step1"></div>
+      <div class="step s2" id="step2"></div>
+      <div class="step s3" id="step3"></div>
+      <div class="step s4" id="step4"></div>
+      <div class="controls" style="margin-top:10px">
+        <button class="btn primary" id="hintBtn">给我第 1 步提示 ›</button>
+        <button class="btn ghost" id="giveUpBtn">直接教我念（看完自己填）</button>
+      </div>
+      <div class="similar" id="similar"></div>
+    </div>
+    <div class="controls" id="mainCtrls">
+      <button class="btn guess" id="guessBtn">不会，教我一步步想</button>
+      <button class="btn ghost" id="nextBtn">下一个 ›</button>
+    </div>
+    <div class="progress">
+      <span id="progText">本组 0 / 0</span>
+      <span id="scoreText">猜对 0</span>
+    </div>
+    <div class="bar"><i id="progBar"></i></div>
+    <div class="stat">
+      <div><b id="statDone">0</b><span>已练</span></div>
+      <div><b id="statRight">0</b><span>猜对</span></div>
+      <div><b id="statRate">0%</b><span>正确率</span></div>
+    </div>
+  </div>
+
+  <div class="card" id="learnCard" style="display:none">
+    <div class="toolbar">
+      <button class="btn ghost" id="hideAll">全部遮住</button>
+      <button class="btn ghost" id="showAll">全部显示</button>
+    </div>
+    <div class="hint">点单张卡片可单独翻看（<kbd>先自己念再核对</kbd>）</div>
+    <div class="learn-grid" id="learnGrid"></div>
+  </div>
+
+  <footer>
+    字表取自《通用规范汉字表》一二字表，共 5000 字，拼音由程序自动标注（多音字取常用音）。<br>
+    输入韵母后按 <kbd>Enter</kbd> 检查；<kbd>答错不直接给答案</kbd>，会自动展开 4 步提示（拆韵母 → 标错在哪 → 口诀提示 → 揭晓＋同声母记忆组），
+    也可以在下面的备选里自己点出正确答案，连续按 <kbd>Enter</kbd> 逐级要提示。
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* 数据：[字, 拼音] —— 由 gen_data.py 生成，共 5000 条 */
+const DATA = [["一", "yi"], ["乙", "yi"], ["二", "er"], ["十", "shi"], ["丁", "ding"], ["厂", "chang"], ["七", "qi"], ["卜", "bo"], ["八", "ba"], ["人", "ren"], ["入", "ru"], ["儿", "er"], ["匕", "bi"], ["几", "ji"], ["九", "jiu"], ["刁", "diao"], ["了", "le"], ["刀", "dao"], ["力", "li"], ["乃", "nai"], ["又", "you"], ["三", "san"], ["干", "gan"], ["于", "yu"], ["亏", "kui"], ["工", "gong"], ["土", "tu"], ["士", "shi"], ["才", "cai"], ["下", "xia"], ["寸", "cun"], ["大", "da"], ["丈", "zhang"], ["与", "yu"], ["万", "wan"], ["上", "shang"], ["小", "xiao"], ["口", "kou"], ["山", "shan"], ["巾", "jin"], ["千", "qian"], ["乞", "qi"], ["川", "chuan"], ["亿", "yi"], ["个", "ge"], ["夕", "xi"], ["久", "jiu"], ["么", "me"], ["勺", "shao"], ["凡", "fan"], ["丸", "wan"], ["及", "ji"], ["广", "guang"], ["亡", "wang"], ["门", "men"], ["丫", "ya"], ["义", "yi"], ["之", "zhi"], ["尸", "shi"], ["己", "ji"], ["已", "yi"], ["巳", "si"], ["弓", "gong"], ["子", "zi"], ["卫", "wei"], ["也", "ye"], ["女", "nv"], ["刃", "ren"], ["飞", "fei"], ["习", "xi"], ["叉", "cha"], ["马", "ma"], ["乡", "xiang"], ["丰", "feng"], ["王", "wang"], ["开", "kai"], ["井", "jing"], ["天", "tian"], ["夫", "fu"], ["元", "yuan"], ["无", "wu"], ["云", "yun"], ["专", "zhuan"], ["丐", "gai"], ["扎", "zha"], ["艺", "yi"], ["木", "mu"], ["五", "wu"], ["支", "zhi"], ["厅", "ting"], ["不", "bu"], ["犬", "quan"], ["太", "tai"], ["区", "qu"], ["历", "li"], ["歹", "dai"], ["友", "you"], ["尤", "you"], ["匹", "pi"], ["车", "che"], ["巨", "ju"], ["牙", "ya"], ["屯", "tun"], ["戈", "ge"], ["比", "bi"], ["互", "hu"], ["切", "qie"], ["瓦", "wa"], ["止", "zhi"], ["少", "shao"], ["曰", "yue"], ["日", "ri"], ["中", "zhong"], ["贝", "bei"], ["冈", "gang"], ["内", "nei"], ["水", "shui"], ["见", "jian"], ["午", "wu"], ["牛", "niu"], ["手", "shou"], ["气", "qi"], ["毛", "mao"], ["壬", "ren"], ["升", "sheng"], ["夭", "yao"], ["长", "zhang"], ["仁", "ren"], ["什", "shen"], ["片", "pian"], ["仆", "pu"], ["化", "hua"], ["仇", "chou"], ["币", "bi"], ["仍", "reng"], ["仅", "jin"], ["斤", "jin"], ["爪", "zhao"], ["反", "fan"], ["介", "jie"], ["父", "fu"], ["从", "cong"], ["仑", "lun"], ["今", "jin"], ["凶", "xiong"], ["分", "fen"], ["乏", "fa"], ["公", "gong"], ["仓", "cang"], ["月", "yue"], ["氏", "shi"], ["勿", "wu"], ["欠", "qian"], ["风", "feng"], ["丹", "dan"], ["匀", "yun"], ["乌", "wu"], ["勾", "gou"], ["凤", "feng"], ["六", "liu"], ["文", "wen"], ["亢", "kang"], ["方", "fang"], ["火", "huo"], ["为", "wei"], ["斗", "dou"], ["忆", "yi"], ["计", "ji"], ["订", "ding"], ["户", "hu"], ["认", "ren"], ["冗", "rong"], ["讥", "ji"], ["心", "xin"], ["尺", "chi"], ["引", "yin"], ["丑", "chou"], ["巴", "ba"], ["孔", "kong"], ["队", "dui"], ["办", "ban"], ["以", "yi"], ["允", "yun"], ["予", "yu"], ["邓", "deng"], ["劝", "quan"], ["双", "shuang"], ["书", "shu"], ["幻", "huan"], ["玉", "yu"], ["刊", "kan"], ["未", "wei"], ["末", "mo"], ["示", "shi"], ["击", "ji"], ["打", "da"], ["巧", "qiao"], ["正", "zheng"], ["扑", "pu"], ["卉", "hui"], ["扒", "ba"], ["功", "gong"], ["扔", "reng"], ["去", "qu"], ["甘", "gan"], ["世", "shi"], ["艾", "ai"], ["古", "gu"], ["节", "jie"], ["本", "ben"], ["术", "shu"], ["可", "ke"], ["丙", "bing"], ["左", "zuo"], ["厉", "li"], ["石", "shi"], ["右", "you"], ["布", "bu"], ["夯", "hang"], ["戊", "wu"], ["龙", "long"], ["平", "ping"], ["灭", "mie"], ["轧", "ya"], ["东", "dong"], ["卡", "ka"], ["北", "bei"], ["占", "zhan"], ["凸", "tu"], ["卢", "lu"], ["业", "ye"], ["旧", "jiu"], ["帅", "shuai"], ["归", "gui"], ["旦", "dan"], ["目", "mu"], ["且", "qie"], ["叶", "ye"], ["甲", "jia"], ["申", "shen"], ["叮", "ding"], ["电", "dian"], ["号", "hao"], ["田", "tian"], ["由", "you"], ["只", "zhi"], ["叭", "ba"], ["史", "shi"], ["央", "yang"], ["兄", "xiong"], ["叽", "ji"], ["叼", "diao"], ["叫", "jiao"], ["叩", "kou"], ["叨", "dao"], ["另", "ling"], ["叹", "tan"], ["冉", "ran"], ["皿", "min"], ["凹", "ao"], ["囚", "qiu"], ["四", "si"], ["生", "sheng"], ["矢", "shi"], ["失", "shi"], ["乍", "zha"], ["禾", "he"], ["丘", "qiu"], ["付", "fu"], ["仗", "zhang"], ["代", "dai"], ["仙", "xian"], ["们", "men"], ["仪", "yi"], ["白", "bai"], ["仔", "zai"], ["他", "ta"], ["斥", "chi"], ["瓜", "gua"], ["乎", "hu"], ["丛", "cong"], ["令", "ling"], ["用", "yong"], ["甩", "shuai"], ["印", "yin"], ["尔", "er"], ["乐", "le"], ["句", "ju"], ["匆", "cong"], ["册", "ce"], ["卯", "mao"], ["犯", "fan"], ["外", "wai"], ["处", "chu"], ["冬", "dong"], ["鸟", "niao"], ["务", "wu"], ["包", "bao"], ["饥", "ji"], ["主", "zhu"], ["市", "shi"], ["立", "li"], ["冯", "feng"], ["玄", "xuan"], ["闪", "shan"], ["兰", "lan"], ["半", "ban"], ["汁", "zhi"], ["汇", "hui"], ["头", "tou"], ["汉", "han"], ["宁", "ning"], ["穴", "xue"], ["它", "ta"], ["讨", "tao"], ["写", "xie"], ["让", "rang"], ["礼", "li"], ["训", "xun"], ["议", "yi"], ["必", "bi"], ["讯", "xun"], ["记", "ji"], ["永", "yong"], ["司", "si"], ["尼", "ni"], ["民", "min"], ["弗", "fu"], ["弘", "hong"], ["出", "chu"], ["辽", "liao"], ["奶", "nai"], ["奴", "nu"], ["召", "zhao"], ["加", "jia"], ["皮", "pi"], ["边", "bian"], ["孕", "yun"], ["发", "fa"], ["圣", "sheng"], ["对", "dui"], ["台", "tai"], ["矛", "mao"], ["纠", "jiu"], ["母", "mu"], ["幼", "you"], ["丝", "si"], ["邦", "bang"], ["式", "shi"], ["迂", "yu"], ["刑", "xing"], ["戎", "rong"], ["动", "dong"], ["扛", "kang"], ["寺", "si"], ["吉", "ji"], ["扣", "kou"], ["考", "kao"], ["托", "tuo"], ["老", "lao"], ["巩", "gong"], ["圾", "ji"], ["执", "zhi"], ["扩", "kuo"], ["扫", "sao"], ["地", "di"], ["场", "chang"], ["扬", "yang"], ["耳", "er"], ["芋", "yu"], ["共", "gong"], ["芒", "mang"], ["亚", "ya"], ["芝", "zhi"], ["朽", "xiu"], ["朴", "pu"], ["机", "ji"], ["权", "quan"], ["过", "guo"], ["臣", "chen"], ["吏", "li"], ["再", "zai"], ["协", "xie"], ["西", "xi"], ["压", "ya"], ["厌", "yan"], ["戍", "shu"], ["在", "zai"], ["百", "bai"], ["有", "you"], ["存", "cun"], ["而", "er"], ["页", "ye"], ["匠", "jiang"], ["夸", "kua"], ["夺", "duo"], ["灰", "hui"], ["达", "da"], ["列", "lie"], ["死", "si"], ["成", "cheng"], ["夹", "jia"], ["夷", "yi"], ["轨", "gui"], ["邪", "xie"], ["尧", "yao"], ["划", "hua"], ["迈", "mai"], ["毕", "bi"], ["至", "zhi"], ["此", "ci"], ["贞", "zhen"], ["师", "shi"], ["尘", "chen"], ["尖", "jian"], ["劣", "lie"], ["光", "guang"], ["当", "dang"], ["早", "zao"], ["吁", "xu"], ["吐", "tu"], ["吓", "xia"], ["虫", "chong"], ["曲", "qu"], ["团", "tuan"], ["吕", "lv"], ["同", "tong"], ["吊", "diao"], ["吃", "chi"], ["因", "yin"], ["吸", "xi"], ["吗", "ma"], ["吆", "yao"], ["屿", "yu"], ["屹", "yi"], ["岁", "sui"], ["帆", "fan"], ["回", "hui"], ["岂", "qi"], ["则", "ze"], ["刚", "gang"], ["网", "wang"], ["肉", "rou"], ["年", "nian"], ["朱", "zhu"], ["先", "xian"], ["丢", "diu"], ["廷", "ting"], ["舌", "she"], ["竹", "zhu"], ["迁", "qian"], ["乔", "qiao"], ["迄", "qi"], ["伟", "wei"], ["传", "chuan"], ["乒", "ping"], ["乓", "pang"], ["休", "xiu"], ["伍", "wu"], ["伏", "fu"], ["优", "you"], ["臼", "jiu"], ["伐", "fa"], ["延", "yan"], ["伸", "shen"], ["件", "jian"], ["任", "ren"], ["伤", "shang"], ["价", "jia"], ["伦", "lun"], ["份", "fen"], ["华", "hua"], ["仰", "yang"], ["仿", "fang"], ["伙", "huo"], ["伪", "wei"], ["自", "zi"], ["伊", "yi"], ["血", "xue"], ["向", "xiang"], ["似", "shi"], ["后", "hou"], ["行", "xing"], ["舟", "zhou"], ["全", "quan"], ["会", "hui"], ["杀", "sha"], ["合", "he"], ["兆", "zhao"], ["企", "qi"], ["众", "zhong"], ["爷", "ye"], ["伞", "san"], ["创", "chuang"], ["肌", "ji"], ["肋", "le"], ["朵", "duo"], ["杂", "za"], ["危", "wei"], ["旬", "xun"], ["旨", "zhi"], ["旭", "xu"], ["负", "fu"], ["匈", "xiong"], ["名", "ming"], ["各", "ge"], ["多", "duo"], ["争", "zheng"], ["色", "se"], ["壮", "zhuang"], ["冲", "chong"], ["妆", "zhuang"], ["冰", "bing"], ["庄", "zhuang"], ["庆", "qing"], ["亦", "yi"], ["刘", "liu"], ["齐", "qi"], ["交", "jiao"], ["衣", "yi"], ["次", "ci"], ["产", "chan"], ["决", "jue"], ["亥", "hai"], ["充", "chong"], ["妄", "wang"], ["闭", "bi"], ["问", "wen"], ["闯", "chuang"], ["羊", "yang"], ["并", "bing"], ["关", "guan"], ["米", "mi"], ["灯", "deng"], ["州", "zhou"], ["汗", "han"], ["污", "wu"], ["江", "jiang"], ["汛", "xun"], ["池", "chi"], ["汝", "ru"], ["汤", "tang"], ["忙", "mang"], ["兴", "xing"], ["宇", "yu"], ["守", "shou"], ["宅", "zhai"], ["字", "zi"], ["安", "an"], ["讲", "jiang"], ["讳", "hui"], ["军", "jun"], ["讶", "ya"], ["许", "xu"], ["讹", "e"], ["论", "lun"], ["讼", "song"], ["农", "nong"], ["讽", "feng"], ["设", "she"], ["访", "fang"], ["诀", "jue"], ["寻", "xun"], ["那", "na"], ["迅", "xun"], ["尽", "jin"], ["导", "dao"], ["异", "yi"], ["弛", "chi"], ["孙", "sun"], ["阵", "zhen"], ["阳", "yang"], ["收", "shou"], ["阶", "jie"], ["阴", "yin"], ["防", "fang"], ["奸", "jian"], ["如", "ru"], ["妇", "fu"], ["妃", "fei"], ["好", "hao"], ["她", "ta"], ["妈", "ma"], ["戏", "xi"], ["羽", "yu"], ["观", "guan"], ["欢", "huan"], ["买", "mai"], ["红", "hong"], ["驮", "tuo"], ["纤", "xian"], ["驯", "xun"], ["约", "yue"], ["级", "ji"], ["纪", "ji"], ["驰", "chi"], ["纫", "ren"], ["巡", "xun"], ["寿", "shou"], ["弄", "nong"], ["麦", "mai"], ["玖", "jiu"], ["玛", "ma"], ["形", "xing"], ["进", "jin"], ["戒", "jie"], ["吞", "tun"], ["远", "yuan"], ["违", "wei"], ["韧", "ren"], ["运", "yun"], ["扶", "fu"], ["抚", "fu"], ["坛", "tan"], ["技", "ji"], ["坏", "huai"], ["抠", "kou"], ["扰", "rao"], ["扼", "e"], ["拒", "ju"], ["找", "zhao"], ["批", "pi"], ["址", "zhi"], ["扯", "che"], ["走", "zou"], ["抄", "chao"], ["贡", "gong"], ["汞", "gong"], ["坝", "ba"], ["攻", "gong"], ["赤", "chi"], ["折", "zhe"], ["抓", "zhua"], ["扳", "ban"], ["抡", "lun"], ["扮", "ban"], ["抢", "qiang"], ["孝", "xiao"], ["坎", "kan"], ["均", "jun"], ["抑", "yi"], ["抛", "pao"], ["投", "tou"], ["坟", "fen"], ["坑", "keng"], ["抗", "kang"], ["坊", "fang"], ["抖", "dou"], ["护", "hu"], ["壳", "ke"], ["志", "zhi"], ["块", "kuai"], ["扭", "niu"], ["声", "sheng"], ["把", "ba"], ["报", "bao"], ["拟", "ni"], ["却", "que"], ["抒", "shu"], ["劫", "jie"], ["芙", "fu"], ["芜", "wu"], ["苇", "wei"], ["芽", "ya"], ["花", "hua"], ["芹", "qin"], ["芥", "jie"], ["芬", "fen"], ["苍", "cang"], ["芳", "fang"], ["严", "yan"], ["芦", "lu"], ["芯", "xin"], ["劳", "lao"], ["克", "ke"], ["芭", "ba"], ["苏", "su"], ["杆", "gan"], ["杠", "gang"], ["杜", "du"], ["材", "cai"], ["村", "cun"], ["杖", "zhang"], ["杏", "xing"], ["杉", "shan"], ["巫", "wu"], ["极", "ji"], ["李", "li"], ["杨", "yang"], ["求", "qiu"], ["甫", "fu"], ["匣", "xia"], ["更", "geng"], ["束", "shu"], ["吾", "wu"], ["豆", "dou"], ["两", "liang"], ["酉", "you"], ["丽", "li"], ["医", "yi"], ["辰", "chen"], ["励", "li"], ["否", "fou"], ["还", "hai"], ["尬", "ga"], ["歼", "jian"], ["来", "lai"], ["连", "lian"], ["轩", "xuan"], ["步", "bu"], ["卤", "lu"], ["坚", "jian"], ["肖", "xiao"], ["旱", "han"], ["盯", "ding"], ["呈", "cheng"], ["时", "shi"], ["吴", "wu"], ["助", "zhu"], ["县", "xian"], ["里", "li"], ["呆", "dai"], ["吱", "zhi"], ["吠", "fei"], ["呕", "ou"], ["园", "yuan"], ["旷", "kuang"], ["围", "wei"], ["呀", "ya"], ["吨", "dun"], ["足", "zu"], ["邮", "you"], ["男", "nan"], ["困", "kun"], ["吵", "chao"], ["串", "chuan"], ["员", "yuan"], ["呐", "na"], ["听", "ting"], ["吟", "yin"], ["吩", "fen"], ["呛", "qiang"], ["吻", "wen"], ["吹", "chui"], ["鸣", "ming"], ["吭", "keng"], ["吧", "ba"], ["邑", "yi"], ["吼", "hou"], ["囤", "dun"], ["别", "bie"], ["吮", "shun"], ["岖", "qu"], ["岗", "gang"], ["帐", "zhang"], ["财", "cai"], ["针", "zhen"], ["钉", "ding"], ["牡", "mu"], ["告", "gao"], ["我", "wo"], ["乱", "luan"], ["利", "li"], ["秃", "tu"], ["秀", "xiu"], ["私", "si"], ["每", "mei"], ["兵", "bing"], ["估", "gu"], ["体", "ti"], ["何", "he"], ["佐", "zuo"], ["佑", "you"], ["但", "dan"], ["佃", "dian"], ["作", "zuo"], ["伯", "bo"], ["伶", "ling"], ["佣", "yong"], ["低", "di"], ["你", "ni"], ["住", "zhu"], ["位", "wei"], ["伴", "ban"], ["身", "shen"], ["皂", "zao"], ["伺", "ci"], ["佛", "fu"], ["近", "jin"], ["彻", "che"], ["役", "yi"], ["返", "fan"], ["余", "yu"], ["希", "xi"], ["坐", "zuo"], ["谷", "gu"], ["妥", "tuo"], ["含", "han"], ["邻", "lin"], ["岔", "cha"], ["肝", "gan"], ["肛", "gang"], ["肚", "du"], ["肘", "zhou"], ["肠", "chang"], ["龟", "gui"], ["甸", "dian"], ["免", "mian"], ["狂", "kuang"], ["犹", "you"], ["狈", "bei"], ["角", "jiao"], ["删", "shan"], ["条", "tiao"], ["彤", "tong"], ["卵", "luan"], ["灸", "jiu"], ["岛", "dao"], ["刨", "pao"], ["迎", "ying"], ["饭", "fan"], ["饮", "yin"], ["系", "xi"], ["冻", "dong"], ["状", "zhuang"], ["亩", "mu"], ["况", "kuang"], ["床", "chuang"], ["库", "ku"], ["庇", "bi"], ["疗", "liao"], ["吝", "lin"], ["应", "ying"], ["这", "zhe"], ["冷", "leng"], ["庐", "lu"], ["序", "xu"], ["辛", "xin"], ["弃", "qi"], ["冶", "ye"], ["忘", "wang"], ["闰", "run"], ["闲", "xian"], ["间", "jian"], ["闷", "men"], ["判", "pan"], ["兑", "dui"], ["灶", "zao"], ["灿", "can"], ["灼", "zhuo"], ["弟", "di"], ["汪", "wang"], ["沐", "mu"], ["沛", "pei"], ["汰", "tai"], ["沥", "li"], ["沙", "sha"], ["汽", "qi"], ["沃", "wo"], ["沦", "lun"], ["汹", "xiong"], ["泛", "fan"], ["沧", "cang"], ["没", "mei"], ["沟", "gou"], ["沪", "hu"], ["沈", "shen"], ["沉", "chen"], ["沁", "qin"], ["怀", "huai"], ["忧", "you"], ["忱", "chen"], ["快", "kuai"], ["完", "wan"], ["宋", "song"], ["宏", "hong"], ["牢", "lao"], ["究", "jiu"], ["穷", "qiong"], ["灾", "zai"], ["良", "liang"], ["证", "zheng"], ["启", "qi"], ["评", "ping"], ["补", "bu"], ["初", "chu"], ["社", "she"], ["识", "shi"], ["诈", "zha"], ["诉", "su"], ["罕", "han"], ["诊", "zhen"], ["词", "ci"], ["译", "yi"], ["君", "jun"], ["灵", "ling"], ["即", "ji"], ["层", "ceng"], ["屁", "pi"], ["尿", "niao"], ["尾", "wei"], ["迟", "chi"], ["局", "ju"], ["改", "gai"], ["张", "zhang"], ["忌", "ji"], ["际", "ji"], ["陆", "lu"], ["阿", "a"], ["陈", "chen"], ["阻", "zu"], ["附", "fu"], ["坠", "zhui"], ["妓", "ji"], ["妙", "miao"], ["妖", "yao"], ["姊", "zi"], ["妨", "fang"], ["妒", "du"], ["努", "nu"], ["忍", "ren"], ["劲", "jin"], ["矣", "yi"], ["鸡", "ji"], ["纬", "wei"], ["驱", "qu"], ["纯", "chun"], ["纱", "sha"], ["纲", "gang"], ["纳", "na"], ["驳", "bo"], ["纵", "zong"], ["纷", "fen"], ["纸", "zhi"], ["纹", "wen"], ["纺", "fang"], ["驴", "lv"], ["纽", "niu"], ["奉", "feng"], ["玩", "wan"], ["环", "huan"], ["武", "wu"], ["青", "qing"], ["责", "ze"], ["现", "xian"], ["玫", "mei"], ["表", "biao"], ["规", "gui"], ["抹", "mo"], ["卦", "gua"], ["坷", "ke"], ["坯", "pi"], ["拓", "tuo"], ["拢", "long"], ["拔", "ba"], ["坪", "ping"], ["拣", "jian"], ["坦", "tan"], ["担", "dan"], ["坤", "kun"], ["押", "ya"], ["抽", "chou"], ["拐", "guai"], ["拖", "tuo"], ["者", "zhe"], ["拍", "pai"], ["顶", "ding"], ["拆", "chai"], ["拎", "lin"], ["拥", "yong"], ["抵", "di"], ["拘", "ju"], ["势", "shi"], ["抱", "bao"], ["拄", "zhu"], ["垃", "la"], ["拉", "la"], ["拦", "lan"], ["幸", "xing"], ["拌", "ban"], ["拧", "ning"], ["拂", "fu"], ["拙", "zhuo"], ["招", "zhao"], ["坡", "po"], ["披", "pi"], ["拨", "bo"], ["择", "ze"], ["抬", "tai"], ["拇", "mu"], ["拗", "ao"], ["其", "qi"], ["取", "qu"], ["茉", "mo"], ["苦", "ku"], ["昔", "xi"], ["苛", "ke"], ["若", "ruo"], ["茂", "mao"], ["苹", "ping"], ["苗", "miao"], ["英", "ying"], ["镑", "bang"], ["苟", "gou"], ["苑", "yuan"], ["苞", "bao"], ["范", "fan"], ["直", "zhi"], ["茁", "zhuo"], ["茄", "jia"], ["茎", "jing"], ["苔", "tai"], ["茅", "mao"], ["枉", "wang"], ["林", "lin"], ["枝", "zhi"], ["杯", "bei"], ["枢", "shu"], ["柜", "gui"], ["枚", "mei"], ["析", "xi"], ["板", "ban"], ["松", "song"], ["枪", "qiang"], ["枫", "feng"], ["构", "gou"], ["杭", "hang"], ["杰", "jie"], ["述", "shu"], ["枕", "zhen"], ["丧", "sang"], ["或", "huo"], ["画", "hua"], ["卧", "wo"], ["事", "shi"], ["刺", "ci"], ["枣", "zao"], ["雨", "yu"], ["卖", "mai"], ["郁", "yu"], ["矾", "fan"], ["矿", "kuang"], ["码", "ma"], ["厕", "ce"], ["奈", "nai"], ["奔", "ben"], ["奇", "qi"], ["奋", "fen"], ["态", "tai"], ["殴", "ou"], ["垄", "long"], ["妻", "qi"], ["轰", "hong"], ["顷", "qing"], ["转", "zhuan"], ["斩", "zhan"], ["轮", "lun"], ["软", "ruan"], ["到", "dao"], ["叔", "shu"], ["歧", "qi"], ["肯", "ken"], ["齿", "chi"], ["些", "xie"], ["卓", "zhuo"], ["虎", "hu"], ["虏", "lu"], ["肾", "shen"], ["贤", "xian"], ["尚", "shang"], ["旺", "wang"], ["具", "ju"], ["味", "wei"], ["果", "guo"], ["昆", "kun"], ["国", "guo"], ["哎", "ai"], ["咕", "gu"], ["昌", "chang"], ["呵", "he"], ["畅", "chang"], ["明", "ming"], ["易", "yi"], ["咙", "long"], ["昂", "ang"], ["典", "dian"], ["固", "gu"], ["忠", "zhong"], ["呻", "shen"], ["咒", "zhou"], ["咋", "za"], ["咐", "fu"], ["呼", "hu"], ["咏", "yong"], ["呢", "ne"], ["咄", "duo"], ["咖", "ka"], ["岸", "an"], ["岩", "yan"], ["帖", "tie"], ["罗", "luo"], ["帜", "zhi"], ["帕", "pa"], ["岭", "ling"], ["凯", "kai"], ["败", "bai"], ["账", "zhang"], ["贩", "fan"], ["贬", "bian"], ["购", "gou"], ["贮", "zhu"], ["图", "tu"], ["钓", "diao"], ["制", "zhi"], ["知", "zhi"], ["迭", "die"], ["氛", "fen"], ["垂", "chui"], ["牧", "mu"], ["物", "wu"], ["乖", "guai"], ["刮", "gua"], ["秆", "gan"], ["蔼", "ai"], ["隘", "ai"], ["鞍", "an"], ["俺", "an"], ["按", "an"], ["案", "an"], ["胺", "an"], ["暗", "an"], ["黯", "an"], ["敖", "ao"], ["翱", "ao"], ["袄", "ao"], ["傲", "ao"], ["奥", "ao"], ["澳", "ao"], ["懊", "ao"], ["疤", "ba"], ["笆", "ba"], ["簿", "bu"], ["靶", "ba"], ["霸", "ba"], ["掰", "bai"], ["般", "ban"], ["斑", "ban"], ["搬", "ban"], ["坂", "ban"], ["版", "ban"], ["钣", "ban"], ["瓣", "ban"], ["帮", "bang"], ["绑", "bang"], ["棒", "bang"], ["傍", "bang"], ["谤", "bang"], ["磅", "bang"], ["胞", "bao"], ["宝", "bao"], ["饱", "bao"], ["保", "bao"], ["堡", "bao"], ["暴", "bao"], ["爆", "bao"], ["卑", "bei"], ["悲", "bei"], ["备", "bei"], ["背", "bei"], ["倍", "bei"], ["辈", "bei"], ["苯", "ben"], ["笨", "ben"], ["崩", "beng"], ["逼", "bi"], ["鼻", "bi"], ["笔", "bi"], ["壁", "bi"], ["避", "bi"], ["臂", "bi"], ["鞭", "bian"], ["编", "bian"], ["扁", "bian"], ["便", "bian"], ["变", "bian"], ["遍", "bian"], ["辩", "bian"], ["辨", "bian"], ["辫", "bian"], ["彪", "biao"], ["膘", "biao"], ["瘪", "bie"], ["彬", "bin"], ["滨", "bin"], ["膑", "bin"], ["秉", "bing"], ["柄", "bing"], ["饼", "bing"], ["病", "bing"], ["玻", "bo"], ["剥", "bo"], ["博", "bo"], ["脖", "bo"], ["泊", "po"], ["搏", "bo"], ["膊", "bo"], ["薄", "bao"], ["捕", "bu"], ["曹", "cao"], ["草", "cao"], ["策", "ce"], ["测", "ce"], ["插", "cha"], ["茶", "cha"], ["查", "cha"], ["察", "cha"], ["差", "cha"], ["柴", "chai"], ["搀", "chan"], ["谗", "chan"], ["馋", "chan"], ["缠", "chan"], ["铲", "chan"], ["颤", "chan"], ["猖", "chang"], ["尝", "chang"], ["常", "chang"], ["偿", "chang"], ["敞", "chang"], ["唱", "chang"], ["超", "chao"], ["巢", "chao"], ["朝", "chao"], ["潮", "chao"], ["炒", "chao"], ["撤", "che"], ["晨", "chen"], ["衬", "chen"], ["称", "cheng"], ["撑", "cheng"], ["诚", "cheng"], ["城", "cheng"], ["乘", "cheng"], ["盛", "sheng"], ["程", "cheng"], ["惩", "cheng"], ["橙", "cheng"], ["逞", "cheng"], ["秤", "cheng"], ["持", "chi"], ["匙", "shi"], ["耻", "chi"], ["翅", "chi"], ["崇", "chong"], ["宠", "chong"], ["绸", "chou"], ["愁", "chou"], ["筹", "chou"], ["酬", "chou"], ["臭", "chou"], ["除", "chu"], ["厨", "chu"], ["锄", "chu"], ["储", "chu"], ["楚", "chu"], ["触", "chu"], ["穿", "chuan"], ["船", "chuan"], ["喘", "chuan"], ["窗", "chuang"], ["锤", "chui"], ["春", "chun"], ["唇", "chun"], ["醇", "chun"], ["蠢", "chun"], ["戳", "chuo"], ["瓷", "ci"], ["慈", "ci"], ["磁", "ci"], ["聪", "cong"], ["凑", "cou"], ["粗", "cu"], ["促", "cu"], ["醋", "cu"], ["簇", "cu"], ["攒", "zan"], ["窜", "cuan"], ["催", "cui"], ["摧", "cui"], ["脆", "cui"], ["翠", "cui"], ["搓", "cuo"], ["挫", "cuo"], ["错", "cuo"], ["搭", "da"], ["答", "da"], ["带", "dai"], ["待", "dai"], ["贷", "dai"], ["袋", "dai"], ["戴", "dai"], ["单", "dan"], ["耽", "dan"], ["胆", "dan"], ["弹", "dan"], ["淡", "dan"], ["蛋", "dan"], ["挡", "dang"], ["党", "dang"], ["荡", "dang"], ["档", "dang"], ["倒", "dao"], ["祷", "dao"], ["蹈", "dao"], ["盗", "dao"], ["道", "dao"], ["得", "de"], ["德", "de"], ["登", "deng"], ["等", "deng"], ["凳", "deng"], ["堤", "di"], ["滴", "di"], ["迪", "di"], ["敌", "di"], ["笛", "di"], ["底", "di"], ["帝", "di"], ["递", "di"], ["第", "di"], ["颠", "dian"], ["点", "dian"], ["店", "dian"], ["垫", "dian"], ["淀", "dian"], ["惦", "dian"], ["殿", "dian"], ["碉", "diao"], ["雕", "diao"], ["掉", "diao"], ["爹", "die"], ["跌", "die"], ["叠", "die"], ["蝶", "die"], ["鼎", "ding"], ["定", "ding"], ["董", "dong"], ["懂", "dong"], ["洞", "dong"], ["兜", "dou"], ["陡", "dou"], ["逗", "dou"], ["毒", "du"], ["读", "du"], ["独", "du"], ["堵", "du"], ["赌", "du"], ["度", "du"], ["渡", "du"], ["端", "duan"], ["短", "duan"], ["段", "duan"], ["断", "duan"], ["锻", "duan"], ["堆", "dui"], ["蹲", "dun"], ["盾", "dun"], ["顿", "dun"], ["钝", "dun"], ["躲", "duo"], ["堕", "duo"], ["惰", "duo"], ["丂", "kao"], ["丄", "shang"], ["丅", "xia"], ["丆", "han"], ["丌", "ji"], ["丏", "mian"], ["丒", "chou"], ["丕", "pi"], ["丗", "shi"], ["丞", "cheng"], ["丟", "diu"], ["丠", "qiu"], ["両", "liang"], ["丣", "you"], ["並", "bing"], ["丨", "gun"], ["丩", "jiu"], ["丬", "qiang"], ["丮", "ji"], ["丯", "jie"], ["丱", "guan"], ["丳", "chan"], ["临", "lin"], ["丵", "zhuo"], ["丶", "zhu"], ["丷", "ba"], ["丼", "jing"], ["举", "ju"], ["丿", "pie"], ["乀", "fu"], ["乁", "yi"], ["乂", "yi"], ["乄", "wu"], ["乆", "jiu"], ["乇", "tuo"], ["乊", "yi"], ["乑", "yin"], ["乕", "hu"], ["乗", "cheng"], ["乚", "yin"], ["乛", "ya"], ["乜", "mie"], ["乢", "gai"], ["乣", "jiu"], ["乤", "xia"], ["乥", "hu"], ["乧", "dou"], ["乨", "shi"], ["乩", "ji"], ["乪", "nang"], ["乫", "jia"], ["乬", "ju"], ["乭", "shi"], ["乮", "mao"], ["乯", "hu"], ["乲", "zi"], ["乳", "ru"], ["乴", "xue"], ["乵", "yan"], ["乶", "fu"], ["乷", "sha"], ["乸", "na"], ["乹", "gan"], ["乺", "suo"], ["乻", "yu"], ["乼", "cui"], ["乽", "zhe"], ["乾", "qian"], ["乿", "zhi"], ["亀", "gui"], ["亁", "gan"], ["亂", "luan"], ["亃", "lin"], ["亄", "yi"], ["亅", "jue"], ["亇", "ma"], ["亊", "shi"], ["亍", "chu"], ["亐", "yu"], ["亓", "qi"], ["亖", "si"], ["亗", "sui"], ["亘", "gen"], ["亙", "gen"], ["亜", "ya"], ["亝", "qi"], ["亞", "ya"], ["亟", "ji"], ["亠", "tou"], ["亣", "da"], ["亨", "heng"], ["亪", "ye"], ["享", "xiang"], ["京", "jing"], ["亭", "ting"], ["亮", "liang"], ["亯", "xiang"], ["亰", "jing"], ["亱", "ye"], ["亲", "qin"], ["亳", "bo"], ["亴", "you"], ["亵", "xie"], ["亶", "dan"], ["亷", "lian"], ["亸", "duo"], ["亹", "wei"], ["亻", "ren"], ["亼", "ji"], ["亽", "ji"], ["亾", "wang"], ["仂", "le"], ["仃", "ding"], ["仄", "ze"], ["仈", "ba"], ["仉", "zhang"], ["仌", "bing"], ["仏", "fo"], ["仐", "san"], ["仒", "bing"], ["仕", "shi"], ["仚", "xian"], ["仛", "tuo"], ["仜", "hong"], ["仝", "tong"], ["仞", "ren"], ["仟", "qian"], ["仠", "gan"], ["仡", "ge"], ["仢", "bo"], ["仦", "chao"], ["仧", "chang"], ["仨", "sa"], ["仩", "chang"], ["仫", "mu"], ["仭", "ren"], ["仮", "fan"], ["仯", "chao"], ["仱", "qian"], ["仲", "zhong"], ["仳", "pi"], ["仴", "wo"], ["仵", "wu"], ["仸", "yao"], ["仹", "feng"], ["仺", "cang"], ["仼", "wang"], ["仾", "di"], ["伀", "zhong"], ["伂", "pei"], ["伃", "yu"], ["伄", "diao"], ["伅", "dun"], ["伆", "wu"], ["伇", "yi"], ["伈", "xin"], ["伉", "kang"], ["伋", "ji"], ["伌", "ai"], ["伎", "ji"], ["伒", "jin"], ["伓", "pi"], ["伔", "dan"], ["伕", "fu"], ["伖", "tang"], ["伛", "yu"], ["伜", "cui"], ["伝", "yun"], ["伡", "che"], ["伢", "ya"], ["伣", "qian"], ["伥", "chang"], ["伧", "cang"], ["伨", "xun"], ["伩", "xin"], ["伫", "zhu"], ["伬", "ze"], ["伭", "xian"], ["伮", "nu"], ["伱", "ni"], ["伲", "ni"], ["伳", "xie"], ["伵", "xu"], ["伷", "zhou"], ["伹", "qu"], ["伻", "beng"], ["伽", "ga"], ["伾", "pi"], ["伿", "yi"], ["佀", "si"], ["佁", "yi"], ["佂", "zheng"], ["佄", "han"], ["佅", "mai"], ["佇", "zhu"], ["佈", "bu"], ["佉", "qu"], ["佊", "bi"], ["佋", "zhao"], ["佌", "ci"], ["佒", "yang"], ["佔", "zhan"], ["佖", "bi"], ["佗", "tuo"], ["佘", "she"], ["佚", "yi"], ["佝", "gou"], ["佞", "ning"], ["佟", "tong"], ["佡", "xian"], ["佢", "qu"], ["佤", "wa"], ["佥", "qian"], ["佦", "shi"], ["佧", "ka"], ["佨", "bao"], ["佩", "pei"], ["佪", "hui"], ["佫", "he"], ["佬", "lao"], ["佭", "xiang"], ["佮", "ge"], ["佯", "yang"], ["佰", "bai"], ["佱", "fa"], ["佲", "ming"], ["佳", "jia"], ["佴", "er"], ["併", "bing"], ["佶", "ji"], ["佷", "hen"], ["佸", "huo"], ["佹", "gui"], ["佺", "quan"], ["佻", "tiao"], ["佼", "jiao"], ["佽", "ci"], ["佾", "yi"], ["使", "shi"], ["侀", "xing"], ["侁", "shen"], ["侂", "tuo"], ["侃", "kan"], ["侄", "zhi"], ["侅", "gai"], ["來", "lai"], ["侇", "yi"], ["侈", "chi"], ["侉", "kua"], ["侊", "guang"], ["例", "li"], ["侌", "yin"], ["侍", "shi"], ["侎", "mi"], ["侏", "zhu"], ["侐", "xu"], ["侑", "you"], ["侒", "an"], ["侓", "lu"], ["侔", "mou"], ["侕", "er"], ["侖", "lun"], ["侗", "dong"], ["侘", "cha"], ["侙", "chi"], ["侚", "xun"], ["供", "gong"], ["侜", "zhou"], ["依", "yi"], ["侞", "ru"], ["侟", "cun"], ["侠", "xia"], ["価", "si"], ["侢", "dai"], ["侣", "lv"], ["侤", "ta"], ["侥", "jiao"], ["侦", "zhen"], ["侧", "ce"], ["侨", "qiao"], ["侩", "kuai"], ["侪", "chai"], ["侫", "ning"], ["侬", "nong"], ["侭", "jin"], ["侮", "wu"], ["侯", "hou"], ["侰", "jiong"], ["侱", "cheng"], ["侲", "zhen"], ["侳", "zuo"], ["侴", "chou"], ["侵", "qin"], ["侶", "lv"], ["侷", "ju"], ["侸", "shu"], ["侹", "ting"], ["侺", "shen"], ["侻", "tui"], ["侼", "bo"], ["侽", "nan"], ["侾", "xiao"], ["俀", "tui"], ["俁", "yu"], ["係", "xi"], ["俄", "e"], ["俅", "qiu"], ["俆", "xu"], ["俇", "guang"], ["俈", "ku"], ["俉", "wu"], ["俊", "jun"], ["俋", "yi"], ["俌", "fu"], ["俍", "liang"], ["俎", "zu"], ["俏", "qiao"], ["俐", "li"], ["俑", "yong"], ["俒", "hun"], ["俓", "jing"], ["俔", "qian"], ["俕", "san"], ["俖", "pei"], ["俗", "su"], ["俘", "fu"], ["俙", "xi"], ["俚", "li"], ["俛", "fu"], ["俜", "ping"], ["俞", "yu"], ["俟", "qi"], ["俠", "xia"], ["信", "xin"], ["俢", "xiu"], ["俣", "yu"], ["俤", "di"], ["俥", "che"], ["俦", "chou"], ["俧", "zhi"], ["俨", "yan"], ["俩", "lia"], ["俪", "li"], ["俫", "lai"], ["俬", "si"], ["俭", "jian"], ["修", "xiu"], ["俯", "fu"], ["俰", "huo"], ["俱", "ju"], ["俲", "xiao"], ["俳", "pai"], ["俴", "jian"], ["俵", "biao"], ["俶", "chu"], ["俷", "fei"], ["俸", "feng"], ["俹", "ya"], ["俻", "bei"], ["俼", "yu"], ["俽", "xin"], ["俾", "bi"], ["俿", "hu"], ["倀", "chang"], ["倁", "zhi"], ["倂", "bing"], ["倃", "jiu"], ["倄", "yao"], ["倅", "cui"], ["倆", "lia"], ["倇", "wan"], ["倈", "lai"], ["倉", "cang"], ["倊", "zong"], ["個", "ge"], ["倌", "guan"], ["倎", "tian"], ["倏", "shu"], ["倐", "shu"], ["們", "men"], ["倓", "tan"], ["倔", "jue"], ["倕", "chui"], ["倖", "xing"], ["倗", "peng"], ["倘", "tang"], ["候", "hou"], ["倚", "yi"], ["倛", "qi"], ["倜", "ti"], ["倝", "gan"], ["倞", "jing"], ["借", "jie"], ["倠", "sui"], ["倡", "chang"], ["倢", "jie"], ["倣", "fang"], ["値", "zhi"], ["倥", "kong"], ["倦", "juan"], ["倧", "zong"], ["倨", "ju"], ["倩", "qian"], ["倪", "ni"], ["倫", "lun"], ["倬", "zhuo"], ["倭", "wo"], ["倮", "luo"], ["倯", "song"], ["倰", "leng"], ["倱", "hun"], ["倲", "dong"], ["倳", "zi"], ["倴", "ben"], ["倵", "wu"], ["倶", "ju"], ["倷", "nai"], ["倸", "cai"], ["倹", "jian"], ["债", "zhai"], ["倻", "ye"], ["值", "zhi"], ["倽", "sha"], ["倾", "qing"], ["倿", "ning"], ["偀", "ying"], ["偁", "cheng"], ["偂", "qian"], ["偃", "yan"], ["偄", "ruan"], ["偅", "zhong"], ["偆", "chun"], ["假", "jia"], ["偈", "ji"], ["偉", "wei"], ["偊", "yu"], ["偋", "bing"], ["偌", "ruo"], ["偍", "ti"], ["偎", "wei"], ["偏", "pian"], ["偐", "yan"], ["偑", "feng"], ["偒", "tang"], ["偓", "wo"], ["偔", "e"], ["偕", "xie"], ["偖", "che"], ["偗", "sheng"], ["偘", "kan"], ["偙", "di"], ["做", "zuo"], ["偛", "cha"], ["停", "ting"], ["偝", "bei"], ["偞", "xie"], ["偟", "huang"], ["偠", "yao"], ["偡", "zhan"], ["偢", "chou"], ["偣", "yan"], ["偤", "you"], ["健", "jian"], ["偦", "xu"], ["偧", "zha"], ["偨", "ci"], ["偩", "fu"], ["偪", "bi"], ["偫", "zhi"], ["偬", "zong"], ["偭", "mian"], ["偮", "ji"], ["偯", "yi"], ["偰", "xie"], ["偱", "xun"], ["偲", "cai"], ["偳", "duan"], ["側", "ce"], ["偵", "zhen"], ["偶", "ou"], ["偷", "tou"], ["偸", "tou"], ["偹", "bei"], ["偺", "za"], ["偻", "lou"], ["偼", "jie"], ["偽", "wei"], ["偾", "fen"], ["傀", "gui"], ["傁", "sou"], ["傂", "zhi"], ["傃", "su"], ["傄", "xia"], ["傅", "fu"], ["傆", "yuan"], ["傇", "rong"], ["傈", "li"], ["傉", "nu"], ["傊", "yun"], ["傋", "jiang"], ["傌", "ma"], ["傎", "dian"], ["傏", "tang"], ["傐", "hao"], ["傑", "jie"], ["傒", "xi"], ["傓", "shan"], ["傔", "qian"], ["傕", "jue"], ["傖", "cang"], ["傗", "chu"], ["傘", "san"], ["備", "bei"], ["傚", "xiao"], ["傛", "yong"], ["傜", "yao"], ["傝", "tan"], ["傞", "suo"], ["傟", "yang"], ["傠", "fa"], ["傡", "bing"], ["傢", "jia"], ["傣", "dai"], ["傤", "zai"], ["傥", "tang"], ["傦", "gu"], ["傧", "bin"], ["傩", "nuo"], ["傪", "can"], ["傫", "lei"], ["傭", "yong"], ["傮", "zao"], ["傯", "zong"], ["傰", "beng"], ["傱", "song"], ["傳", "chuan"], ["傴", "yu"], ["債", "zhai"], ["傶", "zu"], ["傷", "shang"], ["傸", "chuang"], ["傹", "jing"], ["傺", "chi"], ["傻", "sha"], ["傼", "han"], ["傽", "zhang"], ["傾", "qing"], ["傿", "yan"], ["僀", "di"], ["僁", "xie"], ["僂", "lou"], ["僃", "bei"], ["僄", "piao"], ["僅", "jin"], ["僆", "lian"], ["僇", "lu"], ["僈", "man"], ["僉", "qian"], ["僊", "xian"], ["僋", "tan"], ["僌", "ying"], ["働", "dong"], ["僎", "zhuan"], ["像", "xiang"], ["僐", "shan"], ["僑", "qiao"], ["僒", "jiong"], ["僓", "tui"], ["僔", "zun"], ["僕", "pu"], ["僖", "xi"], ["僗", "lao"], ["僘", "chang"], ["僙", "guang"], ["僚", "liao"], ["僛", "qi"], ["僜", "cheng"], ["僝", "chan"], ["僞", "wei"], ["僟", "ji"], ["僠", "bo"], ["僡", "hui"], ["僢", "chuan"], ["僣", "tie"], ["僤", "dan"], ["僥", "jiao"], ["僦", "jiu"], ["僧", "seng"], ["僨", "fen"], ["僩", "xian"], ["僪", "ju"], ["僫", "e"], ["僬", "jiao"], ["僭", "jian"], ["僮", "tong"], ["僯", "lin"], ["僰", "bo"], ["僱", "gu"], ["僲", "xian"], ["僳", "su"], ["僴", "xian"], ["僵", "jiang"], ["僶", "min"], ["僷", "ye"], ["僸", "jin"], ["價", "jia"], ["僺", "qiao"], ["僻", "pi"], ["僼", "feng"], ["僽", "zhou"], ["僾", "ai"], ["僿", "sai"], ["儀", "yi"], ["儁", "jun"], ["儂", "nong"], ["儃", "chan"], ["億", "yi"], ["儅", "dang"], ["儆", "jing"], ["儇", "xuan"], ["儈", "kuai"], ["儉", "jian"], ["儊", "chu"], ["儋", "dan"], ["儌", "jiao"], ["儍", "sha"], ["儎", "zai"], ["儏", "can"], ["儐", "bin"], ["儑", "an"], ["儒", "ru"], ["儓", "tai"], ["儔", "chou"], ["儕", "chai"], ["儖", "lan"], ["儗", "ni"], ["儘", "jin"], ["儙", "qian"], ["儚", "meng"], ["儛", "wu"], ["儜", "ning"], ["儝", "qiong"], ["儞", "ni"], ["償", "chang"], ["儠", "lie"], ["儡", "lei"], ["儢", "lv"], ["儣", "kuang"], ["儤", "bao"], ["儥", "yu"], ["儦", "biao"], ["儧", "zan"], ["儨", "zhi"], ["儩", "si"], ["優", "you"], ["儫", "hao"], ["儬", "qing"], ["儭", "chen"], ["儮", "li"], ["儯", "teng"], ["儰", "wei"], ["儱", "long"], ["儲", "chu"], ["儳", "chan"], ["儴", "rang"], ["儵", "shu"], ["儶", "hui"], ["儷", "li"], ["儸", "luo"], ["儹", "zan"], ["儺", "nuo"], ["儻", "tang"], ["儼", "yan"], ["儽", "lei"], ["儾", "nang"], ["兀", "wu"], ["兂", "zan"], ["兇", "xiong"], ["兊", "dui"], ["兌", "dui"], ["兎", "tu"], ["兏", "chang"], ["児", "er"], ["兒", "er"], ["兓", "jin"], ["兔", "tu"], ["兕", "si"], ["兖", "yan"], ["兗", "yan"], ["兘", "shi"], ["兙", "兙"], ["兛", "qian"], ["兝", "fen"], ["兞", "mao"], ["兟", "shen"], ["兠", "dou"], ["兡", "兡"], ["兢", "jing"], ["兣", "li"], ["兤", "huang"], ["兦", "wang"], ["內", "nei"], ["兩", "liang"], ["兪", "yu"], ["兮", "xi"], ["兯", "han"], ["兲", "tian"], ["兹", "zi"], ["兺", "fen"], ["养", "yang"], ["兼", "jian"], ["兽", "shou"], ["兾", "ji"], ["兿", "yi"], ["冀", "ji"], ["冁", "chan"], ["冂", "jiong"], ["冃", "mao"], ["冄", "ran"], ["円", "yuan"], ["冇", "mao"], ["冊", "ce"], ["冋", "jiong"], ["冎", "gua"], ["冏", "jiong"], ["冐", "mao"], ["冑", "zhou"], ["冒", "mao"], ["冓", "gou"], ["冔", "xu"], ["冕", "mian"], ["冖", "mi"], ["冘", "yin"], ["冚", "kan"], ["冝", "yi"], ["冞", "mi"], ["冟", "shi"], ["冠", "guan"], ["冡", "meng"], ["冢", "zhong"], ["冣", "ju"], ["冤", "yuan"], ["冥", "ming"], ["冦", "kou"], ["冧", "lin"], ["冨", "fu"], ["冩", "xie"], ["冪", "mi"], ["冫", "bing"], ["冭", "tai"], ["冮", "gang"], ["冱", "hu"], ["冴", "hu"], ["冸", "pan"], ["冹", "fu"], ["冺", "min"], ["冼", "xian"], ["冽", "lie"], ["冾", "qia"], ["冿", "jian"], ["净", "jing"], ["凁", "sou"], ["凂", "mei"], ["凃", "tu"], ["凄", "qi"], ["凅", "gu"], ["准", "zhun"], ["凇", "song"], ["凈", "jing"], ["凉", "liang"], ["凊", "qing"], ["凋", "diao"], ["凌", "ling"], ["凍", "dong"], ["凎", "gan"], ["减", "jian"], ["凐", "yin"], ["凒", "ai"], ["凓", "li"], ["凔", "chuang"], ["凕", "ming"], ["凖", "zhun"], ["凗", "cui"], ["凘", "si"], ["凙", "duo"], ["凚", "jin"], ["凛", "lin"], ["凜", "lin"], ["凝", "ning"], ["凞", "xi"], ["凟", "du"], ["凢", "fan"], ["凣", "fan"], ["凥", "ju"], ["処", "chu"], ["凧", "zheng"], ["凨", "feng"], ["凩", "mu"], ["凪", "zhi"], ["凫", "fu"], ["凬", "feng"], ["凭", "ping"], ["凮", "feng"], ["凰", "huang"], ["凱", "kai"], ["凲", "gan"], ["凴", "ping"], ["凵", "qian"], ["凷", "kuai"], ["凼", "dang"], ["函", "han"], ["凾", "han"], ["凿", "zao"], ["刂", "dao"], ["刄", "ren"], ["刅", "chuang"], ["刈", "yi"], ["刉", "ji"], ["刋", "qian"], ["刌", "cun"], ["刍", "chu"], ["刎", "wen"], ["刏", "ji"], ["刐", "dan"], ["刓", "wan"], ["刔", "jue"], ["刕", "li"], ["刖", "yue"], ["刜", "fu"], ["刞", "qu"], ["刟", "diao"], ["刡", "min"], ["刢", "ling"], ["刣", "zhong"], ["別", "bie"], ["刦", "jie"], ["刧", "jie"], ["刪", "shan"], ["刬", "chan"], ["刭", "jing"], ["刯", "geng"], ["刱", "chuang"], ["刲", "kui"], ["刳", "ku"], ["刴", "duo"], ["刵", "er"], ["刷", "shua"], ["券", "quan"], ["刹", "sha"], ["刻", "ke"], ["刼", "jie"], ["刽", "gui"], ["刾", "ci"], ["刿", "gui"], ["剀", "kai"], ["剁", "duo"], ["剂", "ji"], ["剃", "ti"], ["剄", "jing"], ["剅", "lou"], ["剆", "luo"], ["則", "ze"], ["剈", "yuan"], ["剉", "cuo"], ["削", "xue"], ["剋", "ke"], ["剌", "la"], ["前", "qian"], ["剎", "sha"], ["剏", "chuang"], ["剐", "gua"], ["剑", "jian"], ["剒", "cuo"], ["剓", "li"], ["剔", "ti"], ["剕", "fei"], ["剖", "pou"], ["剗", "chan"], ["剘", "qi"], ["剙", "chuang"], ["剚", "zi"], ["剛", "gang"], ["剜", "wan"], ["剝", "bo"], ["剞", "ji"], ["剟", "duo"], ["剠", "qing"], ["剡", "shan"], ["剢", "du"], ["剣", "jian"], ["剤", "ji"], ["剦", "yan"], ["剧", "ju"], ["剨", "huo"], ["剩", "sheng"], ["剪", "jian"], ["剫", "duo"], ["剬", "duan"], ["剭", "wu"], ["剮", "gua"], ["副", "fu"], ["剰", "sheng"], ["剱", "jian"], ["割", "ge"], ["剳", "da"], ["剴", "kai"], ["創", "chuang"], ["剶", "chuan"], ["剷", "chan"], ["剸", "tuan"], ["剹", "lu"], ["剺", "li"], ["剻", "peng"], ["剼", "shan"], ["剽", "piao"], ["剾", "kou"], ["剿", "jiao"], ["劀", "gua"], ["劁", "qiao"], ["劂", "jue"], ["劃", "hua"], ["劄", "zha"], ["劅", "zhuo"], ["劆", "lian"], ["劇", "ju"], ["劈", "pi"], ["劉", "liu"], ["劊", "gui"], ["劋", "jiao"], ["劌", "gui"], ["劍", "jian"], ["劎", "jian"], ["劏", "tang"], ["劐", "huo"], ["劑", "ji"], ["劒", "jian"], ["劓", "yi"], ["劔", "jian"], ["劕", "zhi"], ["劖", "chan"], ["劗", "jian"], ["劘", "mo"], ["劙", "li"], ["劚", "zhu"], ["劜", "ya"], ["劢", "mai"], ["劤", "jin"], ["劥", "keng"], ["劦", "xie"], ["劧", "zhi"], ["劬", "qu"], ["劭", "shao"], ["劮", "yi"], ["劯", "zhu"], ["劰", "mo"], ["労", "lao"], ["劵", "juan"], ["劶", "kou"], ["劷", "yang"], ["劸", "wa"], ["効", "xiao"], ["劺", "mou"], ["劻", "kuang"], ["劼", "jie"], ["劽", "lie"], ["劾", "he"], ["勀", "ke"], ["勁", "jin"], ["勂", "gao"], ["勃", "bo"], ["勄", "min"], ["勅", "chi"], ["勆", "lang"], ["勇", "yong"], ["勈", "yong"], ["勉", "mian"], ["勊", "ke"], ["勋", "xun"], ["勌", "juan"], ["勍", "qing"], ["勎", "lu"], ["勏", "bu"], ["勐", "meng"], ["勑", "chi"], ["勒", "lei"], ["勓", "kai"], ["勔", "mian"], ["動", "dong"], ["勖", "xu"], ["勗", "xu"], ["勘", "kan"], ["務", "wu"], ["勚", "yi"], ["勛", "xun"], ["勜", "weng"], ["勝", "sheng"], ["勞", "lao"], ["募", "mu"], ["勠", "lu"], ["勡", "piao"], ["勢", "shi"], ["勣", "ji"], ["勤", "qin"], ["勥", "jiang"], ["勦", "chao"], ["勧", "quan"], ["勨", "xiang"], ["勩", "yi"], ["勪", "jue"], ["勫", "fan"], ["勬", "juan"], ["勭", "tong"], ["勮", "ju"], ["勯", "dan"], ["勰", "xie"], ["勱", "mai"], ["勲", "xun"], ["勳", "xun"], ["勴", "lv"], ["勵", "li"], ["勶", "che"], ["勷", "rang"], ["勸", "quan"], ["勹", "bao"], ["勻", "yun"], ["勼", "jiu"], ["勽", "bao"], ["匁", "wen"], ["匂", "xiong"], ["匃", "gai"], ["匄", "gai"], ["匇", "yi"], ["匉", "peng"], ["匊", "ju"], ["匋", "tao"], ["匌", "ge"], ["匍", "pu"], ["匎", "e"], ["匏", "pao"], ["匐", "fu"], ["匑", "gong"], ["匒", "da"], ["匓", "jiu"], ["匔", "gong"], ["匘", "nao"], ["匚", "fang"], ["匛", "jiu"], ["匜", "yi"], ["匝", "za"], ["匞", "jiang"], ["匟", "kang"], ["匡", "kuang"], ["匢", "hu"], ["匤", "qu"], ["匥", "fan"], ["匦", "gui"], ["匧", "qie"], ["匨", "zang"], ["匩", "kuang"], ["匪", "fei"], ["匫", "hu"], ["匬", "yu"], ["匭", "gui"], ["匮", "kui"], ["匯", "hui"], ["匰", "dan"], ["匱", "gui"], ["匲", "lian"], ["匳", "lian"], ["匴", "suan"], ["匵", "du"], ["匶", "jiu"], ["匷", "jue"], ["匸", "xi"], ["匼", "ke"], ["匽", "yan"], ["匾", "bian"], ["匿", "ni"], ["區", "qu"], ["卂", "xun"], ["卄", "nian"], ["卅", "sa"], ["卆", "zu"], ["卋", "shi"], ["卌", "xi"], ["卍", "wan"], ["卐", "wan"], ["卒", "zu"], ["協", "xie"], ["南", "nan"], ["単", "dan"], ["卙", "ji"], ["卛", "shuai"], ["卝", "kuang"], ["卞", "bian"], ["卟", "bu"], ["卣", "you"], ["卥", "xi"], ["卨", "xie"], ["卩", "jie"], ["卪", "jie"], ["卬", "ang"], ["卭", "qiong"], ["卮", "zhi"], ["卲", "shao"], ["卶", "chi"], ["卷", "juan"], ["卸", "xie"], ["卹", "xu"], ["卺", "jin"], ["卻", "que"], ["卼", "wu"], ["卽", "ji"], ["卾", "e"], ["卿", "qing"], ["厀", "xi"], ["厁", "san"], ["厃", "wei"], ["厄", "e"], ["厇", "zhe"], ["厈", "han"], ["厊", "ya"], ["厍", "she"], ["厎", "di"], ["厏", "zha"], ["厐", "pang"], ["厑", "ya"], ["厒", "qie"], ["厓", "ya"], ["厔", "zhi"], ["厖", "pang"], ["厗", "ti"], ["厘", "li"], ["厙", "she"], ["厚", "hou"], ["厛", "ting"], ["厜", "zui"], ["厝", "cuo"], ["厞", "fei"], ["原", "yuan"], ["厠", "ce"], ["厡", "yuan"], ["厢", "xiang"], ["厣", "yan"], ["厤", "li"], ["厥", "jue"], ["厦", "sha"], ["厧", "dian"], ["厩", "jiu"], ["厪", "jin"], ["厫", "ao"], ["厬", "gui"], ["厭", "yan"], ["厮", "si"], ["厯", "li"], ["厰", "chang"], ["厱", "lan"], ["厲", "li"], ["厳", "yan"], ["厴", "yan"], ["厵", "yuan"], ["厶", "si"], ["厷", "gong"], ["厸", "lin"], ["厹", "rou"], ["厺", "qu"], ["厼", "er"], ["厽", "lei"], ["厾", "du"], ["叀", "zhuan"], ["叁", "san"], ["参", "can"], ["參", "can"], ["叄", "can"], ["叅", "can"], ["叆", "ai"], ["叇", "dai"], ["収", "shou"], ["叏", "guai"], ["叐", "ba"], ["叒", "ruo"], ["叓", "shi"], ["叕", "zhuo"], ["受", "shou"], ["叙", "xu"], ["叚", "jia"], ["叛", "pan"], ["叜", "sou"], ["叝", "ji"], ["叞", "wei"], ["叟", "sou"], ["叡", "rui"], ["叢", "cong"], ["叧", "gua"], ["叱", "chi"], ["叴", "qiu"], ["叵", "po"], ["叺", "chi"], ["叻", "le"], ["叾", "liao"], ["叿", "hong"], ["吀", "mie"], ["吂", "mang"], ["吅", "xuan"], ["吇", "zi"], ["吋", "cun"], ["吒", "zha"], ["吔", "ye"], ["吖", "ya"], ["吘", "ou"], ["吙", "huo"], ["吚", "yi"], ["吜", "chou"], ["吡", "bi"], ["吢", "qin"], ["吣", "qin"], ["吤", "jie"], ["吥", "bu"], ["吪", "e"], ["吰", "hong"], ["吲", "yin"], ["吳", "wu"], ["吶", "na"], ["吷", "xue"], ["吺", "dou"], ["吽", "hong"], ["吿", "gao"], ["呁", "jun"], ["呂", "lv"], ["呃", "e"], ["呄", "ge"], ["呅", "mei"], ["呇", "qi"], ["呉", "wu"], ["呋", "fu"], ["呌", "jiao"], ["呍", "hong"], ["呎", "chi"], ["呏", "sheng"], ["呑", "tun"], ["呒", "wu"], ["呓", "yi"], ["呔", "dai"], ["呖", "li"], ["呗", "bei"], ["呙", "guo"], ["呚", "wen"], ["呜", "wu"], ["呝", "e"], ["呞", "shi"], ["呟", "juan"], ["呠", "pen"], ["呡", "wen"], ["呣", "m"], ["呤", "ling"], ["呥", "ran"], ["呦", "you"], ["呧", "di"], ["周", "zhou"], ["呩", "shi"], ["呪", "zhou"], ["呫", "tie"], ["呬", "xi"], ["呭", "yi"], ["呮", "qi"], ["呯", "ping"], ["呰", "zi"], ["呱", "gu"], ["呲", "ci"], ["呴", "xu"], ["呶", "nao"], ["呷", "ga"], ["呸", "pei"], ["呹", "yi"], ["呺", "xiao"], ["命", "ming"], ["呾", "da"], ["呿", "qu"], ["咀", "ju"], ["咁", "gan"], ["咂", "za"], ["咃", "tuo"], ["咅", "pou"], ["咆", "pao"], ["咇", "bie"], ["咈", "fu"], ["咉", "yang"], ["咊", "he"], ["和", "he"], ["咍", "hai"], ["咎", "jiu"], ["咑", "da"], ["咓", "wa"], ["咔", "ka"], ["咗", "zuo"], ["咘", "bu"], ["咚", "dong"], ["咛", "ning"], ["咜", "ta"], ["咝", "si"], ["咞", "xian"], ["咟", "huo"], ["咠", "qi"], ["咡", "er"], ["咢", "e"], ["咣", "guang"], ["咤", "zha"], ["咥", "xi"], ["咦", "yi"], ["咧", "lie"], ["咨", "zi"], ["咩", "mie"], ["咪", "mi"], ["咫", "zhi"], ["咬", "yao"], ["咭", "ji"], ["咮", "zhou"], ["咯", "ge"], ["咰", "shu"], ["咱", "zan"], ["咲", "xiao"], ["咳", "ke"], ["咴", "hui"], ["咵", "kua"], ["咶", "huai"], ["咷", "tao"], ["咸", "xian"], ["咹", "e"], ["咺", "xuan"], ["咻", "xiu"], ["咼", "guo"], ["咽", "yan"], ["咾", "lao"], ["咿", "yi"], ["哀", "ai"], ["品", "pin"], ["哂", "shen"], ["哃", "tong"], ["哄", "hong"], ["哅", "xiong"], ["哆", "duo"], ["哇", "wa"], ["哈", "ha"], ["哉", "zai"], ["哊", "you"], ["哋", "die"], ["哌", "pai"], ["响", "xiang"], ["哏", "gen"], ["哐", "kuang"], ["哑", "ya"], ["哒", "da"], ["哓", "xiao"], ["哔", "bi"], ["哕", "hui"], ["哖", "nian"], ["哗", "hua"], ["哘", "xing"], ["哙", "kuai"], ["哚", "duo"], ["哛", "fen"], ["哜", "ji"], ["哝", "nong"], ["哞", "mou"], ["哟", "yo"], ["哠", "hao"], ["員", "yuan"], ["哢", "long"], ["哣", "pou"], ["哤", "mang"], ["哥", "ge"], ["哦", "o"], ["哧", "chi"], ["哨", "shao"], ["哩", "li"], ["哪", "na"], ["哫", "zu"], ["哬", "he"], ["哭", "ku"], ["哮", "xiao"], ["哯", "xian"], ["哰", "lao"], ["哱", "bo"], ["哲", "zhe"], ["哳", "zha"], ["哴", "liang"], ["哵", "ba"], ["哶", "mie"], ["哷", "lie"], ["哸", "sui"], ["哹", "fu"], ["哺", "bu"], ["哻", "han"], ["哼", "heng"], ["哽", "geng"], ["哾", "shuo"], ["哿", "ge"], ["唀", "you"], ["唁", "yan"], ["唂", "gu"], ["唃", "gu"], ["唄", "bei"], ["唅", "han"], ["唆", "suo"], ["唈", "yi"], ["唉", "ai"], ["唊", "jia"], ["唋", "tu"], ["唌", "xian"], ["唍", "wan"], ["唎", "li"], ["唏", "xi"], ["唐", "tang"], ["唑", "zuo"], ["唒", "qiu"], ["唓", "che"], ["唔", "wu"], ["唕", "zao"], ["唖", "ya"], ["唗", "dou"], ["唘", "qi"], ["唙", "di"], ["唚", "qin"], ["唛", "ma"], ["唜", "mo"], ["唝", "gong"], ["唞", "dou"], ["唟", "qu"], ["唠", "lao"], ["唡", "liang"], ["唢", "suo"], ["唣", "zao"], ["唤", "huan"], ["唥", "lang"], ["唦", "sha"], ["唧", "ji"], ["唨", "zu"], ["唩", "wo"], ["唪", "feng"], ["唫", "jin"], ["唬", "hu"], ["唭", "qi"], ["售", "shou"], ["唯", "wei"], ["唰", "shua"], ["唲", "er"], ["唳", "li"], ["唴", "qiang"], ["唵", "an"], ["唶", "ze"], ["唷", "yo"], ["唸", "nian"], ["唹", "yu"], ["唺", "tian"], ["唻", "lai"], ["唼", "sha"], ["唽", "xi"], ["唾", "tuo"], ["唿", "hu"], ["啀", "ai"], ["啁", "zhao"], ["啂", "nou"], ["啃", "ken"], ["啄", "zhuo"], ["啅", "zhuo"], ["商", "shang"], ["啇", "di"], ["啈", "heng"], ["啉", "lin"], ["啊", "a"], ["啋", "cai"], ["啌", "xiang"], ["啍", "tun"], ["啎", "wu"], ["問", "wen"], ["啐", "cui"], ["啑", "sha"], ["啒", "gu"], ["啓", "qi"], ["啔", "qi"], ["啕", "tao"], ["啖", "dan"], ["啗", "dan"], ["啘", "ye"], ["啙", "zi"], ["啚", "bi"], ["啛", "cui"], ["啜", "chuai"], ["啝", "he"], ["啞", "ya"], ["啟", "qi"], ["啠", "zhe"], ["啡", "fei"], ["啢", "liang"], ["啣", "xian"], ["啤", "pi"], ["啥", "sha"], ["啦", "la"], ["啧", "ze"], ["啨", "ying"], ["啩", "gua"], ["啪", "pa"], ["啫", "zhe"], ["啬", "se"], ["啭", "zhuan"], ["啮", "nie"], ["啯", "guo"], ["啰", "luo"], ["啱", "yan"], ["啲", "di"], ["啳", "quan"], ["啴", "chan"], ["啵", "bo"], ["啶", "ding"], ["啷", "lang"], ["啸", "xiao"], ["啹", "ju"], ["啺", "tang"], ["啻", "chi"], ["啼", "ti"], ["啽", "an"], ["啾", "jiu"], ["啿", "dan"], ["喀", "ka"], ["喁", "yong"], ["喂", "wei"], ["喃", "nan"], ["善", "shan"], ["喅", "yu"], ["喆", "zhe"], ["喇", "la"], ["喈", "jie"], ["喉", "hou"], ["喊", "han"], ["喋", "die"], ["喌", "zhou"], ["喍", "chai"], ["喎", "wai"], ["喏", "nuo"], ["喐", "yu"], ["喑", "yin"], ["喒", "za"], ["喓", "yao"], ["喔", "o"], ["喕", "mian"], ["喖", "hu"], ["喗", "yun"], ["喙", "hui"], ["喚", "huan"], ["喛", "huan"], ["喜", "xi"], ["喝", "he"], ["喞", "ji"], ["喟", "kui"], ["喠", "zhong"], ["喡", "wei"], ["喢", "sha"], ["喣", "xu"], ["喤", "huang"], ["喥", "duo"], ["喦", "nie"], ["喧", "xuan"], ["喨", "liang"], ["喩", "yu"], ["喪", "sang"], ["喫", "chi"], ["喬", "qiao"], ["喭", "yan"], ["單", "dan"], ["喯", "pen"], ["喰", "can"], ["喱", "li"], ["喲", "yo"], ["喳", "zha"], ["喴", "wei"], ["喵", "miao"], ["営", "ying"], ["喷", "pen"], ["喸", "bu"], ["喹", "kui"], ["喺", "xi"], ["喻", "yu"], ["喼", "jie"], ["喽", "lou"], ["喾", "ku"], ["喿", "zao"], ["嗀", "hu"], ["嗁", "ti"], ["嗂", "yao"], ["嗃", "he"], ["嗄", "a"], ["嗅", "xiu"], ["嗆", "qiang"], ["嗇", "se"], ["嗈", "yong"], ["嗉", "su"], ["嗊", "hong"], ["嗋", "xie"], ["嗌", "ai"], ["嗍", "suo"], ["嗎", "ma"], ["嗏", "cha"], ["嗐", "hai"], ["嗑", "ke"], ["嗒", "da"], ["嗓", "sang"], ["嗔", "chen"], ["嗕", "ru"], ["嗖", "sou"], ["嗗", "wa"], ["嗘", "ji"], ["嗙", "pang"], ["嗚", "wu"], ["嗛", "qian"], ["嗜", "shi"], ["嗝", "ge"], ["嗞", "zi"], ["嗟", "jie"], ["嗠", "lao"], ["嗡", "weng"], ["嗢", "wa"], ["嗣", "si"], ["嗤", "chi"], ["嗥", "hao"], ["嗦", "suo"], ["嗧", "嗧"], ["嗨", "hai"], ["嗩", "suo"], ["嗪", "qin"], ["嗫", "nie"], ["嗬", "he"], ["嗭", "zhi"], ["嗮", "sai"], ["嗯", "n"], ["嗰", "ge"], ["嗱", "na"], ["嗲", "die"], ["嗳", "ai"], ["嗴", "qiang"], ["嗵", "tong"], ["嗶", "bi"], ["嗷", "ao"], ["嗸", "ao"], ["嗹", "lian"], ["嗺", "zui"], ["嗻", "zhe"], ["嗼", "mo"], ["嗽", "sou"], ["嗾", "sou"], ["嗿", "tan"], ["嘀", "di"], ["嘁", "qi"], ["嘂", "jiao"], ["嘃", "chong"], ["嘄", "jiao"], ["嘅", "kai"], ["嘆", "tan"], ["嘇", "shan"], ["嘈", "cao"], ["嘉", "jia"], ["嘊", "ai"], ["嘋", "xiao"], ["嘌", "piao"], ["嘍", "lou"], ["嘎", "ga"], ["嘏", "gu"], ["嘐", "xiao"], ["嘑", "hu"], ["嘒", "hui"], ["嘓", "guo"], ["嘔", "ou"], ["嘕", "xian"], ["嘖", "ze"], ["嘗", "chang"], ["嘘", "xu"], ["嘙", "po"], ["嘚", "de"], ["嘛", "ma"], ["嘜", "ma"], ["嘝", "hu"], ["嘞", "lei"], ["嘟", "du"], ["嘠", "ga"], ["嘡", "tang"], ["嘢", "ye"], ["嘣", "beng"], ["嘤", "ying"], ["嘥", "sai"], ["嘦", "jiao"], ["嘧", "mi"], ["嘨", "xiao"], ["嘩", "hua"], ["嘪", "mai"], ["嘫", "ran"], ["嘬", "chuai"], ["嘭", "peng"], ["嘮", "lao"], ["嘯", "xiao"], ["嘰", "ji"], ["嘱", "zhu"], ["嘲", "chao"], ["嘳", "kui"], ["嘴", "zui"], ["嘵", "xiao"], ["嘶", "si"], ["嘷", "hao"], ["嘸", "fu"], ["嘹", "liao"], ["嘺", "qiao"], ["嘻", "xi"], ["嘼", "chu"], ["嘽", "chan"], ["嘾", "dan"], ["嘿", "hei"], ["噀", "xun"], ["噁", "e"], ["噂", "zun"], ["噃", "fan"], ["噄", "chi"], ["噅", "hui"], ["噆", "zan"], ["噇", "chuang"], ["噈", "cu"], ["噉", "dan"], ["噊", "yu"], ["噋", "tun"], ["噌", "ceng"], ["噍", "jiao"], ["噎", "ye"], ["噏", "xi"], ["噐", "qi"], ["噑", "hao"], ["噒", "lian"], ["噓", "xu"], ["噔", "deng"], ["噕", "hui"], ["噖", "yin"], ["噗", "pu"], ["噘", "jue"], ["噙", "qin"], ["噚", "xun"], ["噛", "nie"], ["噜", "lu"], ["噝", "si"], ["噞", "yan"], ["噟", "ying"], ["噠", "da"], ["噡", "zhan"], ["噢", "o"], ["噣", "zhou"], ["噤", "jin"], ["噥", "nong"], ["噦", "yue"], ["噧", "xie"], ["器", "qi"], ["噩", "e"], ["噪", "zao"], ["噫", "yi"], ["噬", "shi"], ["噭", "jiao"], ["噮", "yuan"], ["噯", "ai"], ["噰", "yong"], ["噱", "jue"], ["噲", "kuai"], ["噳", "yu"], ["噴", "pen"], ["噵", "dao"], ["噶", "ga"], ["噷", "hm"], ["噸", "dun"], ["噹", "dang"], ["噺", "xin"], ["噻", "sai"], ["噼", "pi"], ["噽", "pi"], ["噾", "yin"], ["噿", "zui"], ["嚀", "ning"], ["嚁", "di"], ["嚂", "lan"], ["嚃", "ta"], ["嚄", "huo"], ["嚅", "ru"], ["嚆", "hao"], ["嚇", "xia"], ["嚈", "ye"], ["嚉", "duo"], ["嚊", "pi"], ["嚋", "chou"], ["嚌", "ji"], ["嚍", "jin"], ["嚎", "hao"], ["嚏", "ti"], ["嚐", "chang"], ["嚑", "xun"], ["嚒", "me"], ["嚓", "ca"], ["嚔", "ti"], ["嚕", "lu"], ["嚖", "hui"], ["嚗", "bo"], ["嚘", "you"], ["嚙", "nie"], ["嚚", "yin"], ["嚛", "hu"], ["嚜", "me"], ["嚝", "hong"], ["嚞", "zhe"], ["嚟", "li"], ["嚠", "liu"], ["嚡", "hai"], ["嚢", "nang"], ["嚣", "xiao"], ["嚤", "mo"], ["嚥", "yan"], ["嚦", "li"], ["嚧", "lu"], ["嚨", "long"], ["嚩", "mo"], ["嚪", "dan"], ["嚫", "chen"], ["嚬", "pin"], ["嚭", "pi"], ["嚮", "xiang"], ["嚯", "huo"], ["嚰", "mo"], ["嚱", "xi"], ["嚲", "duo"], ["嚳", "ku"], ["嚴", "yan"], ["嚵", "chan"], ["嚶", "ying"], ["嚷", "rang"], ["嚸", "dian"], ["嚹", "la"], ["嚺", "ta"], ["嚻", "xiao"], ["嚼", "jue"], ["嚽", "chuo"], ["嚾", "huan"], ["嚿", "huo"], ["囀", "zhuan"], ["囁", "nie"], ["囂", "xiao"], ["囃", "ca"], ["囄", "li"], ["囅", "chan"], ["囆", "chai"], ["囇", "li"], ["囈", "yi"], ["囉", "luo"], ["囊", "nang"], ["囋", "za"], ["囌", "su"], ["囍", "xi"], ["囎", "zen"], ["囏", "jian"], ["囐", "za"], ["囑", "zhu"], ["囒", "lan"], ["囓", "nie"], ["囔", "nang"], ["囕", "lan"], ["囖", "lo"], ["囗", "wei"], ["囘", "hui"], ["囙", "yin"], ["囜", "nin"], ["囝", "jian"], ["囟", "xin"], ["囡", "nan"], ["団", "tuan"], ["囥", "kang"], ["囦", "yuan"], ["囧", "jiong"], ["囨", "pian"], ["囩", "yun"], ["囪", "cong"], ["囫", "hu"], ["囬", "hui"], ["囮", "e"], ["囯", "guo"], ["囱", "cong"], ["囲", "tong"], ["図", "tu"], ["囵", "lun"], ["囶", "guo"], ["囷", "qun"], ["囸", "ri"], ["囹", "ling"], ["囻", "guo"], ["囼", "tai"], ["囿", "you"], ["圀", "guo"], ["圁", "yin"], ["圂", "hun"], ["圃", "pu"], ["圄", "yu"], ["圅", "han"], ["圆", "yuan"], ["圇", "lun"], ["圈", "quan"], ["圉", "yu"], ["圊", "qing"], ["國", "guo"], ["圌", "chuan"], ["圍", "wei"], ["圎", "yuan"], ["圏", "quan"], ["圐", "ku"], ["圑", "pu"], ["園", "yuan"], ["圓", "yuan"], ["圔", "ya"], ["圕", "tu"], ["圖", "tu"], ["圗", "tu"], ["團", "tuan"], ["圙", "lve"], ["圚", "hui"], ["圛", "yi"], ["圜", "huan"], ["圝", "luan"], ["圞", "luan"], ["圠", "ya"], ["圡", "tu"], ["圢", "ting"], ["圤", "pu"], ["圥", "lu"], ["圦", "kuai"], ["圧", "ya"], ["圩", "wei"], ["圪", "ge"], ["圫", "yu"], ["圬", "wu"], ["圭", "gui"], ["圮", "pi"], ["圯", "yi"], ["圱", "qian"], ["圲", "qian"], ["圳", "zhen"], ["圴", "zhuo"], ["圵", "dang"], ["圶", "qia"], ["圷", "xia"], ["圸", "shan"], ["圹", "kuang"], ["圻", "qi"], ["圼", "nie"], ["圽", "mo"], ["圿", "jia"], ["坁", "zhi"], ["坃", "xun"], ["坄", "yi"], ["坅", "qin"], ["坆", "mei"], ["坈", "rong"], ["坉", "tun"], ["坋", "ben"], ["坌", "ben"], ["坍", "tan"], ["坒", "bi"], ["坓", "jing"], ["坔", "di"], ["坕", "jing"], ["坖", "ji"], ["坘", "di"], ["坙", "jing"], ["坜", "li"], ["坞", "wu"], ["坢", "ban"], ["坣", "tang"], ["坥", "qu"], ["坧", "zhi"], ["坨", "tuo"], ["坩", "gan"], ["坫", "dian"], ["坬", "gua"], ["坭", "ni"], ["坮", "tai"], ["坰", "jiong"], ["坱", "yang"], ["坲", "fo"], ["坳", "ao"], ["坴", "lu"], ["坵", "qiu"], ["坶", "mu"], ["坸", "gou"], ["坹", "xue"], ["坺", "ba"], ["坻", "chi"], ["坼", "che"], ["坽", "ling"], ["坾", "zhu"], ["坿", "fu"], ["垀", "hu"], ["垁", "zhi"], ["垅", "long"], ["垆", "lu"], ["垇", "ao"], ["垈", "dai"], ["垉", "pao"], ["垊", "min"], ["型", "xing"], ["垌", "dong"], ["垍", "ji"], ["垎", "he"], ["垏", "lv"], ["垐", "ci"], ["垑", "chi"], ["垒", "lei"], ["垓", "gai"], ["垔", "yin"], ["垕", "hou"], ["垖", "dui"], ["垗", "zhao"], ["垘", "fu"], ["垙", "guang"], ["垚", "yao"], ["垛", "duo"], ["垜", "duo"], ["垝", "gui"], ["垞", "cha"], ["垟", "yang"], ["垠", "yin"], ["垡", "fa"], ["垢", "gou"], ["垣", "yuan"], ["垤", "die"], ["垥", "xie"], ["垦", "ken"], ["垧", "shang"], ["垨", "shou"], ["垩", "e"], ["垪", "bing"], ["垬", "hong"], ["垭", "ya"], ["垮", "kua"], ["垯", "da"], ["垰", "ka"], ["垱", "dang"], ["垲", "kai"], ["垳", "hang"], ["垴", "nao"], ["垵", "an"], ["垶", "xing"], ["垷", "xian"], ["垸", "yuan"], ["垹", "bang"], ["垺", "fu"], ["垻", "ba"], ["垼", "yi"], ["垽", "yin"], ["垾", "han"], ["垿", "xu"], ["埀", "chui"], ["埁", "qin"], ["埂", "geng"], ["埃", "ai"], ["埄", "beng"], ["埅", "fang"], ["埆", "que"], ["埇", "yong"], ["埈", "jun"], ["埉", "jia"], ["埊", "di"], ["埋", "mai"], ["埌", "lang"], ["埍", "juan"], ["埏", "shan"], ["埐", "jin"], ["埑", "zhe"], ["埒", "lie"], ["埓", "lie"], ["埔", "pu"], ["埕", "cheng"], ["埖", "hua"], ["埗", "bu"], ["埘", "shi"], ["埙", "xun"], ["埚", "guo"], ["埛", "jiong"], ["埜", "ye"], ["埝", "nian"], ["埞", "di"], ["域", "yu"], ["埠", "bu"], ["埡", "ya"], ["埢", "quan"], ["埣", "sui"], ["埤", "pi"], ["埥", "qing"], ["埦", "wan"], ["埧", "ju"], ["埨", "lun"], ["埩", "zheng"], ["埪", "kong"], ["埫", "chong"], ["埬", "dong"], ["埭", "dai"], ["埮", "tan"], ["埯", "an"], ["埰", "cai"], ["埱", "chu"], ["埲", "beng"], ["埳", "kan"], ["埴", "zhi"], ["埵", "duo"], ["埶", "yi"], ["執", "zhi"], ["埸", "yi"], ["培", "pei"], ["基", "ji"], ["埻", "zhun"], ["埼", "qi"], ["埽", "sao"], ["埾", "ju"], ["埿", "ni"], ["堀", "ku"], ["堁", "ke"], ["堂", "tang"], ["堃", "kun"], ["堄", "ni"], ["堅", "jian"], ["堇", "jin"], ["堈", "gang"], ["堉", "yu"], ["堊", "e"], ["堋", "peng"], ["堌", "gu"], ["堍", "tu"], ["堎", "leng"], ["堏", "fang"], ["堐", "ya"], ["堑", "qian"], ["堒", "kun"], ["堓", "an"], ["堔", "shen"], ["堖", "nao"], ["堗", "tu"], ["堘", "cheng"], ["堙", "yin"], ["堚", "hun"], ["堛", "bi"], ["堜", "lian"], ["堝", "guo"], ["堞", "die"], ["堟", "zhuan"], ["堠", "hou"], ["堢", "bao"], ["堣", "yu"], ["堥", "mao"], ["堦", "jie"], ["堧", "ruan"], ["堨", "ye"], ["堩", "geng"], ["堪", "kan"], ["堫", "zong"], ["堬", "yu"], ["堭", "huang"], ["堮", "e"], ["堯", "yao"], ["堰", "yan"], ["報", "bao"], ["堲", "ci"], ["堳", "mei"], ["場", "chang"], ["堶", "tuo"], ["堷", "yin"], ["堸", "feng"], ["堹", "zhong"], ["堺", "jie"], ["堻", "jin"], ["堼", "heng"], ["堽", "gang"], ["堾", "chun"], ["堿", "jian"], ["塀", "ping"], ["塁", "lei"], ["塂", "xiang"], ["塃", "huang"], ["塄", "leng"], ["塅", "duan"], ["塆", "wan"], ["塇", "xuan"], ["塈", "ji"], ["塉", "ji"], ["塊", "kuai"], ["塋", "ying"], ["塌", "ta"], ["塍", "cheng"], ["塎", "yong"], ["塏", "kai"], ["塐", "su"], ["塑", "su"], ["塒", "shi"], ["塓", "mi"], ["塔", "ta"], ["塕", "weng"], ["塖", "cheng"], ["塗", "tu"], ["塘", "tang"], ["塙", "que"], ["塚", "zhong"], ["塛", "li"], ["塜", "zhong"], ["塝", "bang"], ["塞", "sai"], ["塟", "zang"], ["塠", "dui"], ["塡", "tian"], ["塢", "wu"], ["塣", "zheng"], ["塤", "xun"], ["塥", "ge"], ["塦", "zhen"], ["塧", "ai"], ["塨", "gong"], ["塩", "yan"], ["塪", "kan"], ["填", "tian"], ["塬", "yuan"], ["塭", "wen"], ["塮", "xie"], ["塯", "liu"], ["塰", "hai"], ["塱", "lang"], ["塲", "chang"], ["塳", "peng"], ["塴", "beng"], ["塵", "chen"], ["塶", "lu"], ["塷", "lu"], ["塸", "ou"], ["塹", "qian"], ["塺", "mei"], ["塻", "mo"], ["塼", "zhuan"], ["塽", "shuang"], ["塾", "shu"], ["塿", "lou"], ["墀", "chi"], ["墁", "man"], ["墂", "biao"], ["境", "jing"], ["墄", "ce"], ["墅", "shu"], ["墆", "zhi"], ["墇", "zhang"], ["墈", "kan"], ["墉", "yong"], ["墊", "dian"], ["墋", "chen"], ["墌", "zhi"], ["墍", "xi"], ["墎", "guo"], ["墏", "qiang"], ["墐", "jin"], ["墑", "di"], ["墒", "shang"], ["墓", "mu"], ["墔", "cui"], ["墕", "yan"], ["墖", "ta"], ["増", "zeng"], ["墘", "qian"], ["墙", "qiang"], ["墚", "liang"], ["墛", "wei"], ["墜", "zhui"], ["墝", "qiao"], ["增", "zeng"], ["墟", "xu"], ["墠", "shan"], ["墡", "shan"], ["墢", "ba"], ["墣", "pu"], ["墤", "kuai"], ["墥", "dong"], ["墦", "fan"], ["墧", "que"], ["墨", "mo"], ["墩", "dun"], ["墪", "dun"], ["墫", "zun"], ["墬", "di"], ["墭", "sheng"], ["墮", "duo"], ["墯", "duo"], ["墰", "tan"], ["墱", "deng"], ["墲", "mu"], ["墳", "fen"], ["墴", "huang"], ["墵", "tan"], ["墶", "da"], ["墷", "ye"], ["墸", "zhu"], ["墹", "jian"], ["墺", "ao"], ["墻", "qiang"], ["墼", "ji"], ["墽", "qiao"], ["墾", "ken"], ["墿", "yi"], ["壀", "pi"], ["壂", "dian"], ["壃", "jiang"], ["壄", "ye"], ["壅", "yong"], ["壆", "xue"], ["壇", "tan"], ["壈", "lan"], ["壉", "ju"], ["壊", "huai"], ["壋", "dang"], ["壌", "rang"], ["壍", "qian"], ["壎", "xun"], ["壏", "xian"], ["壐", "xi"], ["壑", "he"], ["壒", "ai"], ["壓", "ya"], ["壔", "dao"], ["壕", "hao"], ["壖", "ruan"], ["壗", "jin"], ["壘", "lei"], ["壙", "kuang"], ["壚", "lu"], ["壛", "yan"], ["壜", "tan"], ["壝", "wei"], ["壞", "huai"], ["壟", "long"], ["壠", "long"], ["壡", "rui"], ["壢", "li"], ["壣", "lin"], ["壤", "rang"], ["壥", "chan"], ["壦", "xun"], ["壧", "yan"], ["壨", "lei"], ["壩", "ba"], ["壪", "wan"], ["壭", "san"], ["壯", "zhuang"], ["壱", "yi"], ["売", "mai"], ["壴", "zhu"], ["壵", "zhuang"], ["壶", "hu"], ["壷", "hu"], ["壸", "kun"], ["壹", "yi"], ["壺", "hu"], ["壻", "xu"], ["壼", "kun"], ["壽", "shou"], ["壾", "mang"], ["壿", "zun"], ["夀", "shou"], ["夁", "yi"], ["夂", "zhi"], ["夃", "gu"], ["夅", "jiang"], ["夆", "feng"], ["夈", "zhai"], ["変", "bian"], ["夊", "sui"], ["夋", "qun"], ["夌", "ling"], ["复", "fu"], ["夎", "cuo"], ["夏", "xia"], ["夐", "xiong"], ["夑", "xie"], ["夒", "nao"], ["夓", "xia"], ["夔", "kui"], ["夗", "yuan"], ["夘", "mao"], ["夙", "su"], ["夛", "duo"], ["夜", "ye"], ["夝", "qing"], ["夞", "wai"], ["够", "gou"], ["夠", "gou"], ["夡", "qi"], ["夢", "meng"], ["夣", "meng"], ["夤", "yin"], ["夥", "huo"], ["夦", "chen"], ["夨", "ze"], ["夬", "guai"], ["夰", "gao"], ["夲", "tao"], ["夳", "tai"], ["夵", "yan"], ["夶", "bi"], ["夻", "hua"], ["夼", "kuang"], ["夽", "yun"], ["夾", "jia"], ["夿", "ba"], ["奀", "en"], ["奁", "lian"], ["奂", "huan"], ["奃", "di"], ["奄", "yan"], ["奅", "pao"], ["奆", "juan"], ["奊", "xie"], ["奌", "dian"], ["奍", "quan"], ["奎", "kui"], ["奏", "zou"], ["奐", "huan"], ["契", "qi"], ["奒", "kai"], ["奓", "zha"], ["奕", "yi"], ["奖", "jiang"], ["套", "tao"], ["奘", "zang"], ["奙", "ben"], ["奚", "xi"], ["奛", "huang"], ["奜", "fei"], ["奝", "diao"], ["奞", "xun"], ["奟", "beng"], ["奠", "dian"], ["奡", "ao"], ["奢", "she"], ["奣", "weng"], ["奤", "ha"], ["奦", "wu"], ["奧", "ao"], ["奨", "jiang"], ["奩", "lian"], ["奪", "duo"], ["奫", "yun"], ["奬", "jiang"], ["奭", "shi"], ["奮", "fen"], ["奯", "huo"], ["奰", "bi"], ["奱", "luan"], ["奲", "duo"], ["奵", "ding"], ["奷", "qian"], ["奺", "jiu"], ["奻", "nuan"], ["奼", "cha"], ["奾", "xian"], ["奿", "fan"], ["妀", "ji"], ["妁", "shuo"], ["妅", "hong"], ["妉", "dan"], ["妊", "ren"], ["妋", "fu"], ["妌", "jing"], ["妍", "yan"], ["妎", "hai"], ["妏", "wen"], ["妐", "zhong"], ["妑", "pa"], ["妔", "keng"], ["妕", "zhong"], ["妗", "jin"], ["妘", "yun"], ["妚", "fou"], ["妛", "chi"], ["妜", "yue"], ["妝", "zhuang"], ["妞", "niu"], ["妟", "yan"], ["妠", "na"], ["妡", "xin"], ["妢", "fen"], ["妣", "bi"], ["妤", "yu"], ["妦", "feng"], ["妧", "wan"], ["妩", "wu"], ["妪", "yu"], ["妫", "gui"], ["妬", "du"], ["妭", "ba"], ["妮", "ni"], ["妯", "zhou"], ["妰", "zhuo"], ["妱", "zhao"], ["妲", "da"], ["妳", "ni"], ["妴", "yuan"], ["妵", "tou"], ["妶", "xian"], ["妷", "zhi"], ["妸", "e"], ["妹", "mei"], ["妺", "mo"], ["妼", "bi"], ["妽", "shen"], ["妾", "qie"], ["妿", "e"], ["姀", "he"], ["姁", "xu"], ["姂", "fa"], ["姃", "zheng"], ["姄", "min"], ["姅", "ban"], ["姆", "mu"], ["姇", "fu"], ["姈", "ling"], ["姉", "zi"], ["始", "shi"], ["姌", "ran"], ["姍", "shan"], ["姎", "yang"], ["姏", "man"], ["姐", "jie"], ["姑", "gu"], ["姒", "si"], ["姓", "xing"], ["委", "wei"], ["姕", "zi"], ["姖", "ju"], ["姗", "shan"], ["姘", "pin"], ["姙", "ren"], ["姚", "yao"], ["姛", "dong"], ["姜", "jiang"], ["姝", "shu"], ["姞", "ji"], ["姟", "gai"], ["姠", "xiang"], ["姡", "hua"], ["姢", "juan"], ["姣", "jiao"], ["姤", "gou"], ["姥", "lao"], ["姦", "jian"], ["姧", "jian"], ["姨", "yi"], ["姩", "nian"], ["姪", "zhi"], ["姫", "ji"], ["姬", "ji"], ["姭", "xian"], ["姮", "heng"], ["姯", "guang"], ["姰", "jun"], ["姱", "kua"], ["姲", "yan"], ["姳", "ming"], ["姴", "lie"], ["姵", "pei"], ["姶", "e"], ["姷", "you"], ["姸", "yan"], ["姹", "cha"], ["姺", "shen"], ["姻", "yin"], ["姼", "shi"], ["姽", "gui"], ["姾", "quan"], ["姿", "zi"], ["娀", "song"], ["威", "wei"], ["娂", "hong"], ["娃", "wa"], ["娄", "lou"], ["娅", "ya"], ["娆", "rao"], ["娇", "jiao"], ["娈", "luan"], ["娉", "ping"], ["娊", "xian"], ["娋", "shao"], ["娌", "li"], ["娍", "cheng"], ["娎", "xie"], ["娏", "mang"], ["娐", "fu"], ["娑", "suo"], ["娒", "mei"], ["娓", "wei"], ["娔", "ke"], ["娕", "chuo"], ["娖", "chuo"], ["娗", "ting"], ["娘", "niang"], ["娙", "xing"], ["娚", "nan"], ["娛", "yu"], ["娜", "na"], ["娝", "pou"], ["娞", "nei"], ["娟", "juan"], ["娠", "shen"], ["娡", "zhi"], ["娢", "han"], ["娣", "di"], ["娤", "zhuang"], ["娥", "e"], ["娦", "pin"], ["娧", "tui"], ["娨", "xian"], ["娩", "mian"], ["娪", "wu"], ["娫", "yan"], ["娬", "wu"], ["娭", "ai"], ["娮", "yan"], ["娯", "yu"], ["娰", "si"], ["娱", "yu"], ["娲", "wa"], ["娳", "li"], ["娴", "xian"], ["娵", "ju"], ["娶", "qu"], ["娷", "zhui"], ["娸", "qi"], ["娹", "xian"], ["娺", "zhuo"], ["娻", "dong"], ["娼", "chang"], ["娽", "lu"], ["娾", "ai"], ["娿", "e"], ["婀", "e"], ["婁", "lou"], ["婂", "mian"], ["婃", "cong"], ["婄", "pou"], ["婅", "ju"], ["婆", "po"], ["婇", "cai"], ["婈", "ling"], ["婉", "wan"], ["婊", "biao"], ["婋", "xiao"], ["婌", "shu"], ["婍", "qi"], ["婎", "hui"], ["婏", "fan"], ["婐", "wo"], ["婑", "rui"], ["婒", "tan"], ["婓", "fei"], ["婔", "fei"], ["婕", "jie"], ["婖", "tian"], ["婗", "ni"], ["婘", "quan"], ["婙", "jing"], ["婚", "hun"], ["婛", "jing"], ["婜", "qian"], ["婝", "dian"], ["婞", "xing"], ["婟", "hu"], ["婠", "wan"], ["婡", "lai"], ["婢", "bi"], ["婣", "yin"], ["婤", "chou"], ["婥", "chuo"], ["婦", "fu"], ["婧", "jing"], ["婨", "lun"], ["婩", "an"], ["婪", "lan"], ["婫", "kun"], ["婬", "yin"], ["婭", "ya"], ["婮", "ju"], ["婯", "li"], ["婰", "dian"], ["婱", "xian"], ["婲", "hua"], ["婳", "hua"], ["婴", "ying"], ["婵", "chan"], ["婶", "shen"], ["婷", "ting"], ["婸", "dang"], ["婹", "yao"], ["婺", "wu"], ["婻", "nan"], ["婼", "chuo"], ["婽", "jia"], ["婾", "tou"], ["婿", "xu"], ["媀", "yu"], ["媁", "wei"], ["媂", "di"], ["媃", "rou"], ["媄", "mei"], ["媅", "dan"], ["媆", "ruan"], ["媇", "qin"], ["媈", "hui"], ["媉", "wo"], ["媊", "qian"], ["媋", "chun"], ["媌", "miao"], ["媍", "fu"], ["媎", "jie"], ["媏", "duan"], ["媐", "yi"], ["媑", "zhong"], ["媒", "mei"], ["媓", "huang"], ["媔", "mian"], ["媕", "an"], ["媖", "ying"], ["媗", "xuan"], ["媘", "jie"], ["媙", "wei"], ["媚", "mei"], ["媛", "yuan"], ["媜", "zheng"], ["媝", "qiu"], ["媞", "shi"], ["媟", "xie"], ["媠", "tuo"], ["媡", "lian"], ["媢", "mao"], ["媣", "ran"], ["媤", "si"], ["媥", "pian"], ["媦", "wei"], ["媧", "wa"], ["媨", "cu"], ["媩", "hu"], ["媪", "ao"], ["媫", "jie"], ["媬", "bao"], ["媭", "xu"], ["媮", "tou"], ["媯", "gui"], ["媰", "chu"], ["媱", "yao"], ["媲", "pi"], ["媳", "xi"], ["媴", "yuan"], ["媵", "ying"], ["媶", "rong"], ["媷", "ru"], ["媸", "chi"], ["媹", "liu"], ["媺", "mei"], ["媻", "pan"], ["媼", "ao"], ["媽", "ma"], ["媾", "gou"], ["媿", "kui"], ["嫀", "qin"], ["嫁", "jia"], ["嫂", "sao"], ["嫃", "zhen"], ["嫄", "yuan"], ["嫅", "jie"], ["嫆", "rong"], ["嫇", "ming"], ["嫈", "ying"], ["嫉", "ji"], ["嫊", "su"], ["嫋", "niao"], ["嫌", "xian"], ["嫍", "tao"], ["嫎", "pang"], ["嫏", "lang"], ["嫐", "nao"], ["嫑", "bao"], ["嫒", "ai"], ["嫓", "pi"], ["嫔", "pin"], ["嫕", "yi"], ["嫖", "piao"], ["嫗", "yu"], ["嫘", "lei"], ["嫙", "xuan"], ["嫚", "man"], ["嫛", "yi"], ["嫜", "zhang"], ["嫝", "kang"], ["嫞", "yong"], ["嫟", "ni"], ["嫠", "li"], ["嫡", "di"], ["嫢", "gui"], ["嫣", "yan"], ["嫤", "jin"], ["嫥", "zhuan"], ["嫦", "chang"], ["嫧", "ze"], ["嫨", "han"], ["嫩", "nen"], ["嫪", "lao"], ["嫫", "mo"], ["嫬", "zhe"], ["嫭", "hu"], ["嫮", "hu"], ["嫯", "ao"], ["嫰", "nen"], ["嫱", "qiang"], ["嫲", "ma"], ["嫳", "pie"], ["嫴", "gu"], ["嫵", "wu"], ["嫶", "qiao"], ["嫷", "tuo"], ["嫸", "zhan"], ["嫹", "miao"], ["嫺", "xian"], ["嫻", "xian"], ["嫼", "mo"], ["嫽", "liao"], ["嫾", "lian"], ["嫿", "hua"], ["嬀", "gui"], ["嬁", "deng"], ["嬂", "zhi"], ["嬃", "xu"], ["嬄", "yi"], ["嬅", "hua"], ["嬆", "xi"], ["嬇", "kui"], ["嬈", "rao"], ["嬉", "xi"], ["嬊", "yan"], ["嬋", "chan"], ["嬌", "jiao"], ["嬍", "mei"], ["嬎", "fan"], ["嬏", "fan"], ["嬐", "xian"], ["嬑", "yi"], ["嬒", "hui"], ["嬓", "jiao"], ["嬔", "fu"], ["嬕", "shi"], ["嬖", "bi"], ["嬗", "shan"], ["嬘", "sui"], ["嬙", "qiang"], ["嬚", "lian"], ["嬛", "huan"], ["嬜", "xin"], ["嬝", "niao"], ["嬞", "dong"], ["嬟", "yi"], ["嬠", "can"], ["嬡", "ai"], ["嬢", "niang"], ["嬣", "ning"], ["嬤", "ma"], ["嬥", "tiao"], ["嬦", "chou"], ["嬧", "jin"], ["嬨", "ci"], ["嬩", "yu"], ["嬪", "pin"], ["嬫", "rong"], ["嬬", "ru"], ["嬭", "nai"], ["嬮", "yan"], ["嬯", "tai"], ["嬰", "ying"], ["嬱", "qian"], ["嬲", "niao"], ["嬳", "yue"], ["嬴", "ying"], ["嬵", "mian"], ["嬶", "bi"], ["嬷", "ma"], ["嬸", "shen"], ["嬹", "xing"], ["嬺", "ni"], ["嬻", "du"], ["嬼", "liu"], ["嬽", "yuan"], ["嬾", "lan"], ["嬿", "yan"], ["孀", "shuang"], ["孁", "ling"], ["孂", "jiao"], ["孃", "niang"], ["孄", "lan"], ["孅", "qian"], ["孆", "ying"], ["孇", "shuang"], ["孈", "hui"], ["孉", "quan"], ["孊", "mi"], ["孋", "li"], ["孌", "luan"], ["孍", "yan"], ["孎", "zhu"], ["孏", "lan"], ["孑", "jie"], ["孒", "jue"], ["孓", "jue"], ["孖", "ma"], ["孚", "fu"], ["孛", "bei"], ["孜", "zi"], ["孞", "xin"], ["孟", "meng"], ["孠", "si"], ["孡", "tai"], ["孢", "bao"], ["季", "ji"], ["孤", "gu"], ["孥", "nu"], ["学", "xue"], ["孧", "you"], ["孨", "zhuan"], ["孩", "hai"], ["孪", "luan"], ["孫", "sun"], ["孬", "nao"], ["孭", "mie"], ["孮", "cong"], ["孯", "qian"], ["孰", "shu"], ["孱", "can"], ["孲", "ya"], ["孳", "zi"], ["孴", "ni"], ["孵", "fu"], ["孶", "zi"], ["孷", "li"], ["學", "xue"], ["孹", "bo"], ["孺", "ru"], ["孻", "nai"], ["孼", "nie"], ["孽", "nie"], ["孾", "ying"], ["孿", "luan"], ["宀", "mian"], ["宂", "rong"], ["宄", "gui"], ["宆", "qiong"], ["宊", "tu"], ["宍", "rou"], ["宎", "yao"], ["宐", "yi"], ["宑", "jing"], ["宒", "zhun"], ["宓", "mi"], ["宔", "zhu"], ["宕", "dang"], ["宖", "hong"], ["宗", "zong"], ["官", "guan"], ["宙", "zhou"], ["宛", "wan"], ["宜", "yi"], ["实", "shi"], ["実", "shi"], ["审", "shen"], ["客", "ke"], ["宣", "xuan"], ["室", "shi"], ["宥", "you"], ["宦", "huan"], ["宧", "yi"], ["宨", "tiao"], ["宩", "shi"], ["宪", "xian"], ["宫", "gong"], ["宬", "cheng"], ["宭", "qun"], ["宮", "gong"], ["宯", "xiao"], ["宰", "zai"], ["宱", "zha"], ["宲", "bao"], ["害", "hai"], ["宴", "yan"], ["宵", "xiao"], ["家", "jia"], ["宷", "shen"], ["宸", "chen"], ["容", "rong"], ["宺", "huang"], ["宻", "mi"], ["宼", "kou"], ["宽", "kuan"], ["宾", "bin"], ["宿", "su"], ["寀", "cai"], ["寁", "zan"], ["寂", "ji"], ["寃", "yuan"], ["寄", "ji"], ["寅", "yin"], ["密", "mi"], ["寇", "kou"], ["寈", "qing"], ["寉", "he"], ["寊", "zhen"], ["寋", "jian"], ["富", "fu"], ["寍", "ning"], ["寎", "bing"], ["寏", "huan"], ["寐", "mei"], ["寑", "qin"], ["寒", "han"], ["寓", "yu"], ["寔", "shi"], ["寕", "ning"], ["寖", "jin"], ["寗", "ning"], ["寘", "zhi"], ["寙", "yu"], ["寚", "bao"], ["寛", "kuan"], ["寜", "ning"], ["寝", "qin"], ["寞", "mo"], ["寠", "ju"], ["寡", "gua"], ["寢", "qin"], ["寣", "hu"], ["寤", "wu"], ["寥", "liao"], ["實", "shi"], ["寧", "ning"], ["寨", "zhai"], ["審", "shen"], ["寪", "wei"], ["寫", "xie"], ["寬", "kuan"], ["寭", "hui"], ["寮", "liao"], ["寯", "jun"], ["寰", "huan"], ["寱", "yi"], ["寲", "yi"], ["寳", "bao"], ["寴", "qin"], ["寵", "chong"], ["寶", "bao"], ["寷", "feng"], ["寽", "lv"], ["対", "dui"], ["尀", "po"], ["封", "feng"], ["専", "zhuan"], ["尃", "fu"], ["射", "she"], ["尅", "ke"], ["将", "jiang"], ["將", "jiang"], ["專", "zhuan"], ["尉", "wei"], ["尊", "zun"], ["尋", "xun"], ["尌", "shu"], ["對", "dui"], ["導", "dao"], ["尐", "jie"], ["尒", "er"], ["尓", "er"], ["尕", "ga"], ["尗", "shu"], ["尙", "shang"], ["尛", "mo"], ["尜", "ga"], ["尞", "liao"], ["尟", "xian"], ["尠", "xian"], ["尡", "kun"], ["尢", "you"], ["尣", "wang"], ["尥", "liao"], ["尦", "liao"], ["尨", "mang"], ["尩", "wang"], ["尪", "wang"], ["尫", "wang"], ["尭", "yao"], ["尮", "duo"], ["尯", "kui"], ["尰", "zhong"], ["就", "jiu"], ["尲", "gan"], ["尳", "gu"], ["尴", "gan"], ["尵", "tui"], ["尶", "gan"], ["尷", "gan"], ["尹", "yin"], ["尻", "kao"], ["屃", "xi"], ["屄", "bi"], ["居", "ju"], ["屆", "jie"], ["屇", "tian"], ["屈", "qu"], ["屉", "ti"], ["届", "jie"], ["屋", "wu"], ["屌", "diao"], ["屍", "shi"], ["屎", "shi"], ["屏", "ping"], ["屐", "ji"], ["屑", "xie"], ["屒", "zhen"], ["屓", "xie"], ["屔", "ni"], ["展", "zhan"], ["屖", "xi"], ["屗", "wei"], ["屘", "man"], ["屙", "e"], ["屚", "lou"], ["屛", "ping"], ["屜", "ti"], ["屝", "fei"], ["属", "shu"], ["屟", "xie"], ["屠", "tu"], ["屡", "lv"], ["屢", "lv"], ["屣", "xi"], ["層", "ceng"], ["履", "lv"], ["屦", "ju"], ["屧", "xie"], ["屨", "ju"], ["屩", "jue"], ["屪", "liao"], ["屫", "jue"], ["屬", "shu"], ["屭", "xi"], ["屮", "che"], ["屰", "ni"], ["屲", "wa"], ["屳", "xian"], ["屴", "li"], ["屵", "e"], ["屶", "hui"], ["屷", "hui"], ["屸", "long"], ["屺", "qi"], ["屻", "ren"], ["屼", "wu"], ["屽", "han"], ["屾", "shen"], ["岀", "chu"], ["岃", "ren"], ["岄", "yue"], ["岅", "ban"], ["岆", "yao"], ["岇", "ang"], ["岈", "ya"], ["岉", "wu"], ["岊", "jie"], ["岋", "e"], ["岌", "ji"], ["岍", "qian"], ["岎", "fen"], ["岏", "wan"], ["岐", "qi"], ["岑", "cen"], ["岒", "qian"], ["岓", "qi"], ["岕", "jie"], ["岘", "xian"], ["岙", "ao"], ["岚", "lan"], ["岜", "ba"], ["岝", "zuo"], ["岞", "zuo"], ["岟", "yang"], ["岠", "ju"], ["岡", "gang"], ["岢", "ke"], ["岣", "gou"], ["岤", "xue"], ["岥", "po"], ["岦", "li"], ["岧", "tiao"], ["岨", "qu"], ["岪", "fu"], ["岫", "xiu"], ["岬", "jia"], ["岮", "tuo"], ["岯", "pi"], ["岰", "ao"], ["岱", "dai"], ["岲", "kuang"], ["岳", "yue"], ["岴", "qu"], ["岵", "hu"], ["岶", "po"], ["岷", "min"], ["岹", "tiao"], ["岺", "ling"], ["岻", "chi"], ["岼", "ping"], ["岽", "dong"], ["岾", "han"], ["岿", "kui"], ["峀", "xiu"], ["峁", "mao"], ["峂", "tong"], ["峃", "xue"], ["峄", "yi"], ["峅", "bian"], ["峆", "he"], ["峇", "ba"], ["峈", "luo"], ["峉", "e"], ["峊", "fu"], ["峋", "xun"], ["峌", "die"], ["峍", "lu"], ["峎", "en"], ["峏", "er"], ["峐", "gai"], ["峑", "quan"], ["峒", "dong"], ["峓", "yi"], ["峔", "mu"], ["峕", "shi"], ["峖", "an"], ["峗", "wei"], ["峘", "huan"], ["峙", "zhi"], ["峚", "mi"], ["峛", "li"], ["峜", "ji"], ["峝", "tong"], ["峞", "wei"], ["峟", "you"], ["峠", "qia"], ["峡", "xia"], ["峢", "li"], ["峣", "yao"], ["峤", "jiao"], ["峥", "zheng"], ["峦", "luan"], ["峧", "jiao"], ["峨", "e"], ["峩", "e"], ["峪", "yu"], ["峫", "xie"], ["峬", "bu"], ["峭", "qiao"], ["峮", "qun"], ["峯", "feng"], ["峰", "feng"], ["峱", "nao"], ["峲", "li"], ["峳", "you"], ["峴", "xian"], ["峵", "rong"], ["島", "dao"], ["峷", "shen"], ["峸", "cheng"], ["峹", "tu"], ["峺", "geng"], ["峻", "jun"], ["峼", "gao"], ["峽", "xia"], ["峾", "yin"], ["峿", "yu"], ["崀", "lang"], ["崁", "kan"], ["崂", "lao"], ["崃", "lai"], ["崄", "xian"], ["崅", "que"], ["崆", "kong"], ["崈", "chong"], ["崉", "ta"], ["崊", "lin"], ["崋", "hua"], ["崌", "ju"], ["崍", "lai"], ["崎", "qi"], ["崏", "min"], ["崐", "kun"], ["崑", "kun"], ["崒", "zu"], ["崓", "gu"], ["崔", "cui"], ["崕", "ya"], ["崖", "ya"], ["崗", "gang"], ["崘", "lun"], ["崙", "lun"], ["崚", "leng"], ["崛", "jue"], ["崜", "duo"], ["崝", "zheng"], ["崞", "guo"], ["崟", "yin"], ["崠", "dong"], ["崡", "han"], ["崢", "zheng"], ["崣", "wei"], ["崤", "xiao"], ["崥", "pi"], ["崦", "yan"], ["崧", "song"], ["崨", "jie"], ["崪", "zu"], ["崫", "ku"], ["崬", "dong"], ["崭", "zhan"], ["崮", "gu"], ["崯", "yin"], ["崰", "zi"], ["崱", "ze"], ["崲", "huang"], ["崳", "yu"], ["崴", "wai"], ["崵", "yang"], ["崶", "feng"], ["崷", "qiu"], ["崸", "yang"], ["崹", "ti"], ["崺", "yi"], ["崻", "zhi"], ["崼", "shi"], ["崽", "zai"], ["崾", "yao"], ["崿", "e"], ["嵀", "zhu"], ["嵁", "kan"], ["嵂", "lv"], ["嵃", "yan"], ["嵄", "mei"], ["嵅", "han"], ["嵆", "ji"], ["嵇", "ji"], ["嵈", "huan"], ["嵉", "ting"], ["嵊", "sheng"], ["嵋", "mei"], ["嵌", "qian"], ["嵍", "wu"], ["嵎", "yu"], ["嵏", "zong"], ["嵐", "lan"], ["嵑", "ke"], ["嵒", "yan"], ["嵓", "yan"], ["嵔", "wei"], ["嵕", "zong"], ["嵖", "cha"], ["嵗", "sui"], ["嵘", "rong"], ["嵙", "ke"], ["嵚", "qin"], ["嵛", "yu"], ["嵜", "qi"], ["嵝", "lou"], ["嵞", "tu"], ["嵟", "dui"], ["嵠", "xi"], ["嵡", "weng"], ["嵢", "cang"], ["嵣", "dang"], ["嵤", "rong"], ["嵥", "jie"], ["嵦", "kai"], ["嵧", "liu"], ["嵨", "wu"], ["嵩", "song"], ["嵪", "qiao"], ["嵫", "zi"], ["嵬", "wei"], ["嵭", "beng"], ["嵮", "dian"], ["嵯", "cuo"], ["嵰", "qian"], ["嵱", "yong"], ["嵲", "nie"], ["嵳", "cuo"], ["嵴", "ji"], ["嵵", "shi"], ["嵶", "ruo"], ["嵷", "song"], ["嵸", "zong"], ["嵹", "jiang"], ["嵺", "liao"], ["嵻", "kang"], ["嵼", "chan"], ["嵽", "die"], ["嵾", "cen"], ["嵿", "ding"], ["嶀", "tu"], ["嶁", "lou"], ["嶂", "zhang"], ["嶃", "zhan"], ["嶄", "zhan"], ["嶅", "ao"], ["嶆", "cao"], ["嶇", "qu"], ["嶈", "qiang"], ["嶉", "cui"], ["嶊", "zui"], ["嶋", "dao"], ["嶌", "dao"], ["嶍", "xi"], ["嶎", "yu"], ["嶏", "pei"], ["嶐", "long"], ["嶑", "xiang"], ["嶒", "ceng"], ["嶓", "bo"], ["嶔", "qin"], ["嶕", "jiao"], ["嶖", "yan"], ["嶗", "lao"], ["嶘", "zhan"], ["嶙", "lin"], ["嶚", "liao"], ["嶛", "liao"], ["嶜", "jin"], ["嶝", "deng"], ["嶞", "duo"], ["嶟", "zun"], ["嶠", "jiao"], ["嶡", "gui"], ["嶢", "yao"], ["嶣", "jiao"], ["嶤", "yao"], ["嶥", "jue"], ["嶦", "zhan"], ["嶧", "yi"], ["嶨", "xue"], ["嶩", "nao"], ["嶪", "ye"], ["嶫", "ye"], ["嶬", "yi"], ["嶭", "nie"], ["嶮", "xian"], ["嶯", "ji"], ["嶰", "xie"], ["嶱", "ke"], ["嶲", "xi"], ["嶳", "di"], ["嶴", "ao"], ["嶵", "zui"], ["嶶", "wei"], ["嶷", "yi"], ["嶸", "rong"], ["嶹", "dao"], ["嶺", "ling"], ["嶻", "jie"], ["嶼", "yu"], ["嶽", "yue"], ["嶾", "yin"], ["嶿", "ru"], ["巀", "jie"], ["巁", "li"], ["巂", "gui"], ["巃", "long"], ["巄", "long"], ["巅", "dian"], ["巆", "rong"], ["巇", "xi"], ["巈", "ju"], ["巉", "chan"], ["巊", "ying"], ["巋", "kui"], ["巌", "yan"], ["巍", "wei"], ["巎", "nao"], ["巏", "quan"], ["巐", "chao"], ["巑", "cuan"], ["巒", "luan"], ["巓", "dian"], ["巔", "dian"], ["巕", "nie"], ["巖", "yan"], ["巗", "yan"], ["巘", "yan"], ["巙", "kui"], ["巚", "yan"], ["巛", "chuan"], ["巜", "kuai"], ["巟", "huang"], ["巠", "jing"], ["巣", "chao"], ["巤", "lie"], ["巪", "ju"], ["巬", "pu"], ["巭", "pu"], ["巯", "qiu"], ["巰", "qiu"], ["巵", "zhi"], ["巶", "zhao"], ["巷", "xiang"], ["巸", "yi"], ["巹", "jin"], ["巺", "xun"], ["巻", "juan"], ["巼", "ba"], ["巽", "xun"], ["巿", "fu"], ["帀", "za"], ["帄", "ding"], ["帇", "nie"], ["帉", "fen"], ["帊", "pa"], ["帋", "zhi"], ["帍", "hu"], ["帎", "dan"], ["帏", "wei"], ["帑", "tang"], ["帒", "dai"], ["帓", "mo"], ["帔", "pei"], ["帗", "bo"], ["帘", "lian"], ["帙", "zhi"], ["帚", "zhou"], ["帛", "bo"], ["帞", "mo"], ["帟", "yi"], ["帠", "yi"], ["帡", "ping"], ["帢", "qia"], ["帣", "juan"], ["帤", "ru"], ["帥", "shuai"], ["帧", "zhen"], ["帨", "shui"], ["帩", "qiao"], ["帪", "zhen"], ["師", "shi"], ["帬", "qun"], ["席", "xi"], ["帯", "dai"], ["帰", "gui"], ["帱", "chou"], ["帲", "ping"], ["帳", "zhang"], ["帴", "san"], ["帵", "wan"], ["帶", "dai"], ["帷", "wei"], ["帹", "sha"], ["帺", "qi"], ["帻", "ze"], ["帼", "guo"], ["帽", "mao"], ["帾", "du"], ["帿", "hou"], ["幀", "zheng"], ["幁", "xu"], ["幂", "mi"], ["幃", "wei"], ["幄", "wo"], ["幅", "fu"], ["幆", "yi"], ["幇", "bang"], ["幈", "ping"], ["幉", "die"], ["幊", "gong"], ["幋", "pan"], ["幌", "huang"], ["幍", "tao"], ["幎", "mi"], ["幏", "jia"], ["幐", "teng"], ["幑", "hui"], ["幒", "zhong"], ["幓", "shan"], ["幔", "man"], ["幕", "mu"], ["幖", "biao"], ["幗", "guo"], ["幘", "ze"], ["幙", "mu"], ["幚", "bang"], ["幛", "zhang"], ["幜", "jing"], ["幝", "chan"], ["幞", "fu"], ["幟", "zhi"], ["幠", "hu"], ["幡", "fan"], ["幢", "chuang"], ["幣", "bi"], ["幤", "bi"], ["幥", "zhang"], ["幦", "mi"], ["幧", "qiao"], ["幨", "chan"], ["幩", "fen"], ["幪", "meng"], ["幫", "bang"], ["幬", "chou"], ["幭", "mie"], ["幮", "chu"], ["幯", "jie"], ["幰", "xian"], ["幱", "lan"], ["幵", "jian"], ["幷", "bing"], ["幹", "gan"], ["幺", "yao"], ["幽", "you"]];
+
+const SHENGMU = ["b","p","m","f","d","t","n","l","g","k","h","j","q","x","zh","ch","sh","r","z","c","s","y","w","零声母"];
+function getInitial(pinyin){
+  const p=(pinyin||"").toLowerCase();
+  for(const s of ["zh","ch","sh","b","p","m","f","d","t","n","l","g","k","h","j","q","x","z","c","s","r","y","w"]){
+    if(p.startsWith(s)) return s;
+  }
+  return "零声母";
+}
+function stripTone(p){
+  const map={"ā":"a","á":"a","ǎ":"a","à":"a","ō":"o","ó":"o","ǒ":"o","ò":"o","ē":"e","é":"e","ě":"e","è":"e",
+    "ī":"i","í":"i","ǐ":"i","ì":"i","ū":"u","ú":"u","ǔ":"u","ù":"u","ü":"v","ǖ":"v","ǘ":"v","ǚ":"v","ǜ":"v","ń":"n","ň":"n"};
+  return (p||"").split("").map(c=>map[c]||c).join("");
+}
+function norm(s){return (s||"").toLowerCase().replace(/\s/g,"").replace(/ü/g,"v").replace(/[ǖǘǚǜ]/g,"v");}
+
+const DATA2 = DATA.map(([zi,py],i)=>({id:i,zi,py:py||"?",initial:getInitial(py)}));
+
+let mode="quiz", curInitial="全部", queue=[], idx=0, right=0, doneSet=new Set(), rightSet=new Set();
+let cur=null, lessonStep=0, wrongCount=0;
+const $=id=>document.getElementById(id);
+const toast=(t)=>{const el=$("toast");el.textContent=t;el.classList.add("show");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),1300);};
+
+function buildShengmu(){
+  const bar=$("shengmuBar"); const all=["全部",...SHENGMU]; bar.innerHTML="";
+  all.forEach(s=>{
+    const d=document.createElement("div");
+    d.className="sm"+(s===curInitial?" active":""); d.textContent=s;
+    d.onclick=()=>{curInitial=s;buildShengmu();rebuild();saveProgress();};
+    bar.appendChild(d);
+  });
+}
+function rebuild(reset){
+  queue = DATA2.filter(d=>curInitial==="全部"||d.initial===curInitial);
+  if(reset!==false) idx=0;
+  idx=Math.max(0,Math.min(idx,queue.length-1));
+  if(mode==="quiz") showQuiz(); else showLearn();
+}
+function showQuiz(){
+  if(!queue.length){$("zi").textContent="—";$("tip").textContent="该声母下暂无数据";return;}
+  const d=queue[idx % queue.length];
+  $("zi").textContent=d.zi;
+  $("tip").textContent="看字猜读音";
+  $("initialTag").textContent = d.initial==="零声母" ? "零" : d.initial;
+  $("py").value=""; $("py").disabled=false;
+  $("feedback").textContent=""; $("feedback").className="feedback";
+  $("lesson").style.display="none"; $("mainCtrls").style.display="flex"; $("similar").innerHTML=""; lessonStep=0;
+  $("py").focus(); updateStats();
+}
+/* ============ 拼音教学工具 ============ */
+const YUNMU=["a","o","e","i","u","ai","ei","ao","ou","an","en","ang","eng","ong","ia","ie","iao","iou","iu","ian","in","iang","ing","iong","ua","uo","uai","ui","uan","un","uang","ong","ue","ve","uan","vn"];
+const BASE=["a","o","e","i","u","ai","ei","ao","ou","an","en","ang","eng","ong"];
+const SPELL_RULE={
+  b:"b 后面几乎不接 e / o 之外的怪音：只能拼 bo，不能拼 be、buo；b + ai/ao/an/ang 都正常",
+  p:"p 只能拼 po，不能拼 pe、puo；p + ai/ao/an/ang/en/eng 都正常",
+  m:"m 能拼 me（只有“么”）、mo、miu；m + ai/ao/an/ang/en/eng 都正常",
+  f:"f 不拼 e、不拼 ong：只能 fo；f + a/o/an/en/ang/eng/ou 都正常",
+  d:"d 正常拼 a/e/i/ou/an/ang/eng/ong；注意 duan、dui、dun 这种带 u 的",
+  t:"t 正常拼 a/e/i/ou/an/ang/eng/ong；注意 tuan、tui、tun",
+  n:"n 能拼 nü/nüe（带两点的 ü！）；n + a/e/i/ao/an/ang/eng/ong 都正常",
+  l:"l 能拼 lü/lüe/lüan（带两点的 ü！）；l + a/e/i/ou/an/ang/eng/ong 都正常",
+  g:"g 只拼 a/e/u/ou/an/en/ang/eng/ong，绝不直接接 i！g+i 一定中间藏了 u（如 guan）",
+  k:"k 只拼 a/e/u/ou/an/en/ang/eng/ong，绝不直接接 i！k+i 一定中间藏了 u（如 kuan）",
+  h:"h 只拼 a/e/u/ou/an/en/ang/eng/ong，绝不直接接 i！h+i 一定中间藏了 u（如 huan）",
+  j:"j 只和 i、ü 打头 的韵母拼，绝不接 u！j 后面的 u 其实是 ü（如 ju=jü、jue=jüe、jun=jün）",
+  q:"q 只和 i、ü 打头 的韵母拼，绝不接 u！q 后面的 u 其实是 ü（如 qu=qü、que=qüe、qun=qün）",
+  x:"x 只和 i、ü 打头 的韵母拼，绝不接 u！x 后面的 u 其实是 ü（如 xu=xü、xue=xüe、xun=xün）",
+  zh:"zh 不直接接 i 之外的细音；zh 后常见 a/e/i/o/ou/an/en/ang/eng/ong、u 系列（zhuan/zhui/zhun）",
+  ch:"ch 后常见 a/e/i/o/ou/an/en/ang/eng/ong、u 系列（chuan/chui/chun）",
+  sh:"sh 后常见 a/e/i/o/ou/an/en/ang/eng/ong、u 系列（shuan/shui/shun）",
+  r:"r 不拼 ong（只有 rong 这种ong 可以），r + a/e/o/u/ou/an/en/ang/eng 都正常",
+  z:"z 的常见韵母：a/e/i/o/u/ai/ao/ou/an/en/ang/eng/ong、ui/un",
+  c:"c 的常见韵母：a/e/i/o/u/ai/ao/ou/an/en/ang/eng/ong、ui/un",
+  s:"s 的常见韵母：a/e/i/o/u/ai/ao/ou/an/en/ang/eng/ong、ui/un",
+  y:"y 其实是 i 的改写：ya=ia、ye=ie、yao=iao、you=iou、yan=ian、yang=iang、yong=iong、yu=ü、yue=üe、yun=ün、yuan=üan",
+  w:"w 其实是 u 的改写：wa=ua、wo=uo、wai=uai、wei=uei、wan=uan、wen=uən、wang=uang、weng=ueng",
+  "零声母":"没有声母：a、o、e、ai、ei、ao、ou、an、en、ang、er 这些直接开头"
+};
+const PIANYIN=[
+  [/[bcdefghklmnpqrstwz](a)([ioueng])/,"a 后面跟 i/u/o/n/ng 时，常藏着介母：ai / ao / an / ang，别只写单个韵母"],
+  [/[jqlmnx](u)([en])/,"这里的 u 其实是带两点的 ü（j/q/x 和 ü 相拼要去掉两点）"],
+  [/[gkh]([ae])([iou])/,"g/k/h 不直接接 i，中间多半有个 u：gua / kuo / hui 这种"],
+  [/[aeiou].*(ng)/,"韵尾是 ng（后鼻音），不是 n（前鼻音）——读的时候鼻子在后面振动"]
+];
+function yunmuOf(d){const ini=d.initial==="零声母"?"":d.initial;return norm(d.py).replace(norm(ini),"")||norm(d.py);}
+function similarSet(d){
+  const right=yunmuOf(d); const set=new Set();
+  BASE.forEach(y=>{if(y!==right)set.add(y);});
+  [right.slice(0,1), right.replace(/^i|^u|^v/,"")].forEach(y=>{if(y&&y!==right)set.add(y);});
+  if(/ang$/.test(right))["an","eng","ong"].forEach(y=>set.add(y));
+  if(/an$/.test(right))["ang","en","ai"].forEach(y=>set.add(y));
+  if(/eng$/.test(right))["en","ong","ang"].forEach(y=>set.add(y));
+  if(/ong$/.test(right))["ong","eng","ung"].forEach(y=>set.add(y));
+  if(/^ie|^iao|^ian/.test(right)){set.add(right.replace(/^i/,""));set.add(right.replace(/^i/,"e"));}
+  set.delete(right);
+  return [...set].sort(()=>Math.random()-.5).slice(0,4);
+}
+function slotHtml(guess,right){
+  const g=[...norm(guess)], r=[...right]; let h='<div class="slots">';
+  for(let i=0;i<r.length;i++){
+    const okC=g[i]&&g[i]===r[i];
+    h+='<div class="slot '+(okC?"on":(g[i]?"miss":""))+'">'+(okC?r[i]:(g[i]||"？"))+'</div>';
+  }
+  if(g.length>r.length) for(let i=r.length;i<g.length;i++) h+='<div class="slot miss">'+g[i]+'</div>';
+  return h+'</div>';
+}
+function startLesson(d,guess){
+  cur=d; lessonStep=1; wrongCount++;
+  $("lesson").style.display="block";
+  $("mainCtrls").style.display="none";
+  $("feedback").innerHTML='差一点！不急，下面拆开来念，念完你自己再填一次';
+  $("feedback").className="feedback bad";
+  buildSimilar(d);
+  showStep(d,guess);
+}
+/* 声母 → 口语形象字，一看就能念出声 */
+const IHELP={
+  b:"波",p:"坡",m:"摸",f:"佛",d:"得",t:"特",n:"讷",l:"乐",
+  g:"哥",k:"科",h:"喝",j:"鸡",q:"七",x:"西",
+  zh:"知",ch:"吃",sh:"狮",r:"日",z:"资",c:"次",s:"丝",y:"衣",w:"屋"
+};
+function iSay(ini){return IHELP[ini]||"";}
+/* 韵母 → 口语谐音，一看就会念，不堆术语 */
+const YHELP={
+  a:"啊",o:"喔",e:"鹅",i:"衣",u:"乌",v:"鱼（ü）",
+  ai:"爱",ei:"诶",ao:"熬",ou:"欧",an:"安",en:"恩",
+  ang:"昂（鼻子出声）",eng:"灯的后半截",ong:"东的后半截",
+  ia:"呀",ie:"耶",iao:"腰",iu:"优",ian:"烟",in:"因",iang:"央",ing:"英",iong:"拥",
+  ua:"蛙",uo:"窝",uai:"歪",ui:"威",uan:"弯",un:"温",uang:"汪",
+  ue:"约",ve:"约（üe）",vn:"晕（ün）",van:"冤（üan）",er:"儿"
+};
+function ySay(y){return YHELP[y]||"";}
+function yRead(y){
+  // 把韵母拆成好念的小段，例如 iao -> i + ao
+  const segs=[]; let s=y;
+  const pref=[["i","i"],["u","u"],["v","ü"]];
+  for(const [p,n] of pref){ if(s.length>1&&s[0]===p){segs.push(n);s=s.slice(1);break;} }
+  if(s) segs.push(s);
+  return segs;
+}
+function showStep(d,guess){
+  const y=yunmuOf(d), ini=d.initial, isZero=ini==="零声母";
+  const iniTxt=isZero?"（没有声母）":ini;
+  const say=ySay(y), segs=yRead(y), isay=iSay(ini);
+  const gy=norm(guess||"").replace(norm(isZero?"":ini),"")||norm(guess||"");
+  const gySay=ySay(gy);
+  // 形象拼读：声母(形象) + 韵母(形象) → 目标字
+  const spell = isZero
+    ? ('<span class="big">'+say+' → '+d.zi+'</span>')
+    : ('<span class="em">'+ini+'</span>（'+isay+'） + <span class="hl">'+y+'</span>（'+say+'） '
+       +'<span class="big">→ '+d.zi+'</span>');
+  $("stepTag").textContent="第 "+lessonStep+" 步 / 共 4 步";
+  // 第1步：声母、韵母都形象化，直接拼给ta听
+  let cmp;
+  if(!guess){ cmp='这个字这么念，记一下：'+spell+'。'; }
+  else if(gy===y){ cmp='你写的韵母 <span class="em">'+gy+'</span>（'+say+'）其实没拼错，再检查声母或完整拼音。'; }
+  else{
+    cmp='你写的是 <span class="em">'+ (gy||"空") +'</span>'+(gySay?'（'+gySay+'）':'')
+      +'，但这个字是：'+spell+'——就差一点，别慌，跟着念一遍就好。';
+  }
+  $("step1").innerHTML='<span class="k">第1步</span>'+cmp;
+  // 第2步：韵母拆开念，并和你写的逐格对照
+  $("step2").innerHTML='<span class="k">第2步</span>把韵母 <span class="hl">'+y+'</span> 拆开念：'
+    +'<span class="big">'+segs.join(" — ")+'</span>'+(say?'（连起来就是「'+say+'」）':'')
+    +'<br>和你写的比一比（绿=对，红=不对，？=漏了）：<br>'+slotHtml(gy,y);
+  // 第3步：拼读口诀 + 仍让他自己填
+  $("step3").innerHTML='<span class="k">第3步</span>跟我念三遍：'
+    +(isZero?'':('「'+isay+'」—'))
+    +'「'+say+'」→ 「'+d.zi+'」。'
+    +'<br>拼在一起：'+spell+'，写作 <span class="big">'+d.py+'</span>。'
+    +'<br>现在在输入框里填 <span class="hl">'+y+'</span>（或整个 '+d.py+'）就行，你来试试。';
+  // 第4步：揭晓 + 同声韵母兄弟字一起记
+  $("step4").innerHTML='<span class="k">第4步</span>答案：'+spell+'，全拼 <span class="big">'+d.py+'</span>'
+    +'<div class="rule">顺手一起记（同一个音）：'+familyText(d)+'</div>';
+  [1,2,3,4].forEach(n=>$("step"+n).classList.toggle("show",n<=lessonStep));
+  $("hintBtn").textContent = lessonStep<4 ? ("给我第 "+(lessonStep+1)+" 步提示 ›") : "再练一题，把它记住 ›";
+  $("hintBtn").onclick = lessonStep<4 ? (()=>{lessonStep++;showStep(d,guess);})
+    : (()=>{endLesson(true);});
+}
+function familyText(d){
+  const y=yunmuOf(d);
+  const same=DATA2.filter(x=>x.initial===d.initial&&yunmuOf(x)===y&&x.zi!==d.zi).slice(0,6).map(x=>x.zi+"("+x.py+")");
+  return same.length? same.join("、") : "这个声母配这个韵母的字不多，先把它单独记住";
+}
+/* 完整拼音 → 一个最形象的字，让每个备选也能一眼念出来 */
+const PYWORD=("ba爸 bo波 bai白 ban班 bang帮 bao包 bei背 ben本 beng崩 bi比 biao标 bie别 bin宾 bing冰 bu不 "+
+"pa怕 pai拍 pan盘 pang旁 pao抛 pei佩 pen盆 peng朋 pi皮 piao飘 pie撇 pin拼 ping平 po坡 pou剖 pu铺 "+
+"ma妈 mo摸 mai买 man满 mang忙 mao毛 mei美 men门 meng梦 mi米 miao苗 mie灭 min民 ming明 miu谬 mou某 mu木 "+
+"fa发 fo佛 fan反 fang方 fei飞 fen分 feng风 fu夫 "+
+"da大 dai带 dan单 dang当 dao刀 dei得 den得 deng灯 di底 dia嗲 dian点 diao刁 die爹 ding丁 diu丢 dong东 dou都 du读 duan短 dui对 dun顿 duo多 "+
+"ta他 tai台 tan谈 tang堂 tao涛 te特 teng腾 ti提 tiao条 tie铁 ting听 tong同 tou头 tu土 tuan团 tui退 tun吞 tuo拖 "+
+"na那 nai奶 nan南 nang囊 nao闹 ne呢 nei内 nen嫩 neng能 ni泥 nian年 niang娘 niao鸟 nie捏 nin您 ning宁 niu牛 nong农 nou耨 nu努 nuan暖 nuo挪 nv女 nve虐 "+
+"la拉 lai来 lan蓝 lang狼 lao老 le乐 lei累 leng冷 li里 lia俩 lian连 liang良 liao料 lie列 lin林 ling零 liu流 long龙 lou楼 lu路 luan乱 lun论 luo罗 lv绿 lve略 "+
+"ga嘎 gai该 gan干 gang刚 gao高 ge哥 gei给 gen根 geng更 gong工 gou够 gu古 gua瓜 guai怪 guan关 guang光 gui归 gun滚 guo锅 "+
+"ka卡 kai开 kan看 kang康 kao考 ke科 ken肯 keng坑 kong空 kou口 ku苦 kua夸 kuai快 kuan宽 kuang狂 kui亏 kun困 kuo阔 "+
+"ha哈 hai海 han汉 hang航 hao好 he喝 hei黑 hen很 heng横 hong红 hou后 hu虎 hua花 huai坏 huan欢 huang黄 hui回 hun混 huo火 "+
+"jia家 jian见 jiang江 jiao交 jie姐 jin金 jing京 jiong窘 jiu九 ju居 juan卷 jue决 jun军 "+
+"qia恰 qian千 qiang强 qiao桥 qie切 qin亲 qing青 qiong穷 qiu求 qu去 quan全 que缺 qun群 "+
+"xia下 xian先 xiang香 xiao小 xie写 xin心 xing星 xiong兄 xiu休 xu须 xuan选 xue学 xun寻 "+
+"zha扎 zhai宅 zhan站 zhang张 zhao照 zhe这 zhei这 zhen真 zheng正 zhi知 zhong中 zhou周 zhu主 zhua抓 zhuai拽 zhuan专 zhuang装 zhui追 zhun准 zhuo捉 "+
+"cha叉 chai拆 chan产 chang长 chao超 che车 chen尘 cheng成 chi吃 chong冲 chou抽 chu出 chuai揣 chuan川 chuang窗 chui吹 chun春 chuo戳 "+
+"sha沙 shai晒 shan山 shang上 shao少 she舍 shei谁 shen身 sheng生 shi是 shou手 shu书 shua刷 shuai甩 shuan栓 shuang双 shui水 shun顺 shuo说 "+
+"za杂 zai在 zan赞 zang脏 zao早 ze则 zei贼 zen怎 zeng增 zi字 zong总 zou走 zu组 zuan钻 zui最 zun尊 zuo做 "+
+"ca擦 cai才 can残 cang仓 cao草 ce册 cen岑 ceng层 ci次 cong从 cou凑 cu粗 cuan窜 cui催 cun存 cuo错 "+
+"sa撒 sai赛 san三 sang桑 sao扫 se色 sen森 seng僧 si四 song送 sou搜 su素 suan算 sui随 sun孙 suo锁 "+
+"ya呀 yan烟 yang央 yao腰 ye耶 yi衣 yin因 ying英 yo哟 yong拥 you优 yu鱼 yuan冤 yue约 yun晕 "+
+"wa蛙 wai歪 wan弯 wang汪 wei威 wen温 weng翁 wo窝 wu乌 "+
+"er儿").split(" ");
+const PYMAP={};
+PYWORD.forEach(s=>{const i=s.search(/[\\u4e00-\\u9fa5]/);if(i>0)PYMAP[s.slice(0,i)]=s.slice(i);});
+function pyWord(full){
+  const f=norm(full);
+  if(PYMAP[f])return PYMAP[f];
+  // 常见拼不出来的组合，直接说清楚，不装懂
+  if(/^pong$|^fong$|^jong$|^qiong$/.test(f)&&/^p/.test(f))return "p 不拼 ong，读不通";
+  if(/^bong$|^pong$|^mong$|^fong$/.test(f))return "这个组合不常用";
+  return "";
+}
+function buildSimilar(d){
+  const box=$("similar"); box.innerHTML="";
+  const opts=[...new Set([yunmuOf(d),...similarSet(d)])].sort(()=>Math.random()-.5);
+  const right=yunmuOf(d); let done=false;
+  const ini=d.initial==="零声母"?"":d.initial;
+  opts.forEach(y=>{
+    const full=ini+y;
+    const w=pyWord(full);
+    const b=document.createElement("div");
+    b.className="sim";
+    b.innerHTML='<span class="simpy">'+full+'</span>'+(w?'<span class="simword">'+w+'</span>':'<span class="simword bad2">念不通</span>');
+    b.onclick=()=>{
+      if(done) return;
+      if(y===right){
+        b.classList.add("hit"); done=true;
+        $("feedback").innerHTML='✓ 想出来了！<span class="correct">'+d.py+'</span>　（你自己选对的，印象更深）';
+        $("feedback").className="feedback ok";
+        if(!rightSet.has(d.id)){right++;rightSet.add(d.id);}
+        setTimeout(()=>endLesson(true),900);
+      }else{
+        b.classList.add("miss"); b.style.pointerEvents="none";
+        toast("不是 " + full + (w ? "（" + w + "）" : "") + " 哦～看第2步，拆开念一遍再选");
+      }
+    };
+    box.appendChild(b);
+  });
+}
+function endLesson(goNext){
+  $("lesson").style.display="none";
+  $("mainCtrls").style.display="flex";
+  $("similar").innerHTML="";
+  if(goNext) next(); else showQuiz();
+}
+function check(){
+  const d=queue[idx % queue.length]; if(!d) return;
+  const val=norm($("py").value);
+  if(!val){toast("先输入韵母，猜不出来就点下面橙色按钮");return;}
+  const initialPart = d.initial==="零声母"?"":d.initial;
+  const bare = norm(d.py).replace(norm(initialPart),"")||norm(d.py);
+  const ok = val===norm(d.py) || val===norm(initialPart+d.py) || val===bare || norm(initialPart+val)===norm(d.py);
+  if(ok){
+    doneSet.add(d.id);
+    $("lesson").style.display="none"; $("mainCtrls").style.display="flex";
+    $("feedback").innerHTML='✓ 猜对了！ <span class="correct">'+d.py+'</span>';
+    $("feedback").className="feedback ok";
+    if(!rightSet.has(d.id)){right++;rightSet.add(d.id);}
+    toast("猜对了！");
+    setTimeout(()=>next(),800);
+  }else{
+    startLesson(d,val);
+  }
+  updateStats();
+}
+function reveal(){
+  const d=queue[idx % queue.length]; if(!d)return;
+  startLesson(d,$("py").value);
+  $("py").value=""; updateStats();
+}
+function next(){ idx=(idx+1)%queue.length; showQuiz(); }
+/* ===== 进度保存：localStorage 存全部，cookie 存位置备份（刷新/重开不丢） ===== */
+const SKEY="pinyin_progress_v1";
+function saveProgress(){
+  try{
+    const full={curInitial,idx,done:[...doneSet],right:[...rightSet],rightN:right};
+    localStorage.setItem(SKEY,JSON.stringify(full));
+  }catch(e){}
+  try{
+    const mini={i:curInitial,x:idx,d:doneSet.size,r:rightSet.size};
+    document.cookie=SKEY+"="+encodeURIComponent(JSON.stringify(mini))+";path=/;max-age=31536000;SameSite=Lax";
+  }catch(e){}
+}
+function loadProgress(){
+  let raw=null;
+  try{raw=localStorage.getItem(SKEY);}catch(e){}
+  if(raw){
+    try{
+      const d=JSON.parse(raw);
+      if(d.curInitial!==undefined&&d.curInitial!=="undefined") curInitial=d.curInitial;
+      if(Array.isArray(d.done)) doneSet=new Set(d.done);
+      if(Array.isArray(d.right)) rightSet=new Set(d.right);
+      if(typeof d.rightN==="number") right=d.rightN;
+      if(typeof d.idx==="number") idx=d.idx;
+      return;
+    }catch(e){}
+  }
+  const m=document.cookie.match(/(?:^|;\s*)pinyin_progress_v1=([^;]+)/);
+  if(m){
+    try{
+      const d=JSON.parse(decodeURIComponent(m[1]));
+      if(d.i!==undefined&&d.i!=="undefined") curInitial=d.i;
+      if(typeof d.x==="number") idx=d.x;
+    }catch(e){}
+  }
+}
+function resetProgress(){
+  doneSet.clear(); rightSet.clear(); right=0; idx=0;
+  saveProgress(); loadProgress(); buildShengmu(); rebuild(false);
+$("resetBtn").onclick=()=>{
+  if(confirm("确定清空全部练习进度（已练/猜对记录）？")) resetProgress();
+};
+  toast("进度已清空");
+}
+function updateStats(){
+  saveProgress();
+  const pos=queue.length?(idx%queue.length)+1:0;
+  $("progText").textContent="本组 "+pos+" / "+queue.length;
+  $("scoreText").textContent="猜对 "+right;
+  $("progBar").style.width=(pos/(queue.length||1)*100)+"%";
+  $("statDone").textContent=doneSet.size;
+  $("statRight").textContent=rightSet.size;
+  $("statRate").textContent=(doneSet.size?Math.round(rightSet.size/doneSet.size*100):0)+"%";
+}
+function showLearn(){
+  const grid=$("learnGrid"); grid.innerHTML="";
+  queue.forEach(d=>{
+    const el=document.createElement("div");
+    el.className="learn-item hide-py";
+    el.innerHTML='<div class="zi-sm">'+d.zi+'</div><div class="py-sm">'+d.py+'</div>';
+    el.onclick=()=>el.classList.toggle("hide-py");
+    grid.appendChild(el);
+  });
+}
+document.querySelectorAll(".tab").forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active"); mode=t.dataset.mode;
+    $("quizCard").style.display = mode==="quiz"?"block":"none";
+    $("learnCard").style.display = mode==="learn"?"block":"none";
+    rebuild();
+  };
+});
+$("checkBtn").onclick=check;
+$("nextBtn").onclick=next;
+$("guessBtn").onclick=reveal;
+$("hintBtn").onclick=()=>{ if(cur) {lessonStep=Math.min(4,lessonStep+1); showStep(cur,$("py").value);} };
+$("giveUpBtn").onclick=()=>{ lessonStep=4; if(cur) showStep(cur,$("py").value); };
+$("py").addEventListener("keydown",e=>{if(e.key==="Enter"){
+  if($("lesson").style.display==="block"){ if(lessonStep<4){lessonStep++;showStep(cur,$("py").value);} else endLesson(true); }
+  else if($("feedback").classList.contains("ok")) next(); else check();
+}});
+$("hideAll").onclick=()=>document.querySelectorAll(".learn-item").forEach(el=>el.classList.add("hide-py"));
+$("showAll").onclick=()=>document.querySelectorAll(".learn-item").forEach(el=>el.classList.remove("hide-py"));
+
+loadProgress(); buildShengmu(); rebuild(false);
+$("resetBtn").onclick=()=>{
+  if(confirm("确定清空全部练习进度（已练/猜对记录）？")) resetProgress();
+};
+</script>
+</body>
+</html>
